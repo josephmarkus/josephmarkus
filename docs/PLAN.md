@@ -25,6 +25,7 @@ Each section below is self-contained: pick one up, build it, preview locally, co
 | 11 | `random()` | Progressive enhancement: build-time seeded star positions for all browsers (zero runtime JS), overridden by `random()` inside `@supports`. Safari 26.2+ only at time of writing; Chrome unconfirmed, Firefox no. Small easter egg where supported. |
 | 12 | Cards | Content collection, one markdown file per card; blurb ≤ 280 chars enforced by schema. Interactive visuals hydrate `client:visible`. |
 | 13 | Dreams fullscreen | Card button uses the Fullscreen API on the inline player (keeps slide); falls back to linking `/dreams#n` where unsupported (iPhone). `/dreams` is keyboard-first, hash-tracked, auto-hiding controls. |
+| 13a | Dreams controls | Always clickable (◀ ▶, slide dots, fullscreen toggle), never keyboard-only. Inline in the card they sit underneath the stage with the subtitle; in fullscreen (and on `/dreams`) the same controls and subtitle move inside the animation as an overlay at the bottom of the stage, auto-hiding after inactivity and reappearing on pointer move, tap or key press. |
 | 14 | Dreams source of truth | One-off copy from `../dreams` at commit `f69678a`; the site's package is canonical afterwards. |
 | 15 | Workflow | Local `redesign` branch, one commit per section, preview with `astro dev` / `astro preview`. Merge + push to `main` only at cutover. |
 | 16 | Tooling | npm workspaces, TypeScript strict, Biome, Vitest (matching SetSweat). |
@@ -109,8 +110,12 @@ Hero portrait: `~/Downloads/IMG_6129.heic` (3088×2316), square crop around the 
 
 ### 7. Dreams player and `/dreams`
 
-- React island `DreamsPlayer`: renders the stage, mounts the engine, controls underneath (◀ ▶, "Slide n / 19 · Scene title"), subtitle text, fullscreen button.
+- React island `DreamsPlayer`: renders the stage, mounts the engine, clickable controls (◀ ▶ buttons, one dot per slide to jump, "Slide n / 19 · Scene title", fullscreen toggle) and subtitle text.
+- Two layouts for the same controls, switched by the player's state (`:fullscreen` / a `data-mode` attribute), not duplicated markup:
+  - **Inline (card):** controls and subtitle sit underneath the stage.
+  - **Fullscreen and `/dreams`:** controls and subtitle are overlaid inside the animation, docked to the bottom of the stage over a subtle gradient scrim; auto-hide after ~3 s of inactivity, reappear on pointer move, tap or key press; stay visible while focused or hovered. Exit-fullscreen button in the overlay.
 - Fullscreen API on the player element when supported; otherwise link to `/dreams#n`.
+- Controls are real `<button>`s with labels, so mouse, touch and keyboard all work in both layouts.
 - Lazy: `client:visible`, and the engine only mounts when in view; pause animation when out of view.
 - `/dreams` route: full viewport, `keyboard: true` (← → Space), hash tracks slide (`/dreams#9`), controls and subtitles auto-hide after inactivity, reappear on input.
 - **Done when:** card player and `/dreams` both work by mouse, touch and keyboard; deep links work.
