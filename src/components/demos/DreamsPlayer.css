@@ -46,9 +46,44 @@
 		display: grid;
 		overflow-y: auto;
 		overscroll-behavior: contain;
-		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklab, currentColor 35%, transparent)
-			transparent;
+		padding-inline-end: 0.75rem;
+		/* The page's scrollbar-color is inherited, and in Chrome it would switch the custom parts off. */
+		scrollbar-color: auto;
+
+		/*
+		 * An always-visible scrollbar, so it's clear when a slide's text runs on. Styling the
+		 * ::-webkit-scrollbar parts makes Safari and Chrome draw a permanent bar instead of macOS's
+		 * overlay one that hides until you scroll (and only shows when the text overflows).
+		 * The standard properties are kept for Firefox only: in Chrome they would switch the custom
+		 * parts off.
+		 */
+		&::-webkit-scrollbar {
+			width: 6px;
+		}
+
+		&::-webkit-scrollbar-track {
+			border-radius: 999px;
+			background: color-mix(in oklab, currentColor 12%, transparent);
+		}
+
+		&::-webkit-scrollbar-thumb {
+			border-radius: 999px;
+			background: color-mix(
+				in oklab,
+				var(--clr-accent, #e76ba3) 75%,
+				transparent
+			);
+		}
+
+		@supports not selector(::-webkit-scrollbar) {
+			scrollbar-width: thin;
+			scrollbar-color: color-mix(
+					in oklab,
+					var(--clr-accent, #e76ba3) 75%,
+					transparent
+				)
+				color-mix(in oklab, currentColor 12%, transparent);
+		}
 		font-size: var(--fs-sm);
 		color: var(--clr-muted, var(--chrome-muted));
 
