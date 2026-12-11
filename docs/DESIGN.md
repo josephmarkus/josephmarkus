@@ -55,3 +55,7 @@ Reduced motion: no twinkle, no shooting star.
 
 - Ease-out for entrances (`--ease-out`), nothing longer than about 0.6 s outside the dreams scene.
 - `prefers-reduced-motion: reduce` turns off view transitions, scroll entrances, the twinkle and the shooting star.
+
+## Corners
+
+Cards, their visual panels, the Dreams screen, the locker panel and the portrait share the radius tokens (`--radius-card`, `--radius-visual`). Where `corner-shape` is supported they become squircles, and the tokens grow (1.25 → 2.25 rem, 0.875 → 1.6 rem), because a squircle with the same radius reads squarer. Other browsers keep ordinary rounded corners.

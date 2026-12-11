@@ -100,6 +100,15 @@
 		--radius-card: 1.25rem;
 		--radius-visual: 0.875rem;
 		--radius-pill: 999px;
+
+		/*
+		 * Squircles where the browser has corner-shape. A squircle bends later than a round corner,
+		 * so the same radius looks squarer: the radii grow to keep about the same softness.
+		 */
+		@supports (corner-shape: squircle) {
+			--radius-card: 2.25rem;
+			--radius-visual: 1.6rem;
+		}
 		--shadow: 0 10px 30px rgb(0 0 0 / 0.3);
 
 		--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -160,6 +169,20 @@
 }
 
 @layer utilities {
+	/* Everything drawn with the card radii takes the squircle (see the radius tokens). */
+	@supports (corner-shape: squircle) {
+		:where(
+			.card,
+			.card__logo,
+			.card__document,
+			.dreams-player__screen,
+			.locker-demo,
+			.hero__photo
+		) {
+			corner-shape: squircle;
+		}
+	}
+
 	.visually-hidden {
 		position: absolute;
 		width: 1px;
