@@ -8,7 +8,6 @@ import Base from "../layouts/Base.astro";
 const entries = (await getCollection("timeline")).sort(
 	(a, b) => b.data.date.getTime() - a.data.date.getTime(),
 );
-const year = new Date().getFullYear();
 ---
 
 <Base
@@ -48,7 +47,20 @@ const year = new Date().getFullYear();
 	</main>
 
 	<footer class="footer">
-		<p>© {year} Joseph Markus.</p>
+		<!-- The moon from the Dreams scene: its crescent path, gradient, tilt, glow and bob. -->
+		<svg class="footer__moon" viewBox="0 0 1 1" aria-hidden="true">
+			<defs>
+				<radialGradient id="footer-moon-light" cx=".35" cy=".35" r=".75">
+					<stop offset="0" stop-color="#fff3c4" />
+					<stop offset=".75" stop-color="#f0d78c" />
+				</radialGradient>
+			</defs>
+			<path
+				fill="url(#footer-moon-light)"
+				d="M.7975 .0981 A.5 .5 0 1 0 .7975 .9019 A.4167 .4167 0 1 1 .7975 .0981 Z"
+			/>
+		</svg>
+		<p class="footer__name">Joseph</p>
 	</footer>
 </Base>
 
@@ -143,9 +155,30 @@ const year = new Date().getFullYear();
 		.footer {
 			display: grid;
 			justify-items: center;
-			gap: 0.25rem;
+			gap: 0.75rem;
 			padding: 4rem var(--pad) 3rem;
-			font-size: var(--fs-sm);
+		}
+
+		.footer__moon {
+			width: 2.5rem;
+			height: 2.5rem;
+			rotate: -25deg;
+			filter: drop-shadow(0 0 0.35rem rgb(255 224 140 / 0.32))
+				drop-shadow(0 0 1.25rem rgb(255 224 140 / 0.32));
+			animation: footer-moon-bob 6s alternate infinite ease-in-out;
+		}
+
+		@keyframes footer-moon-bob {
+			to {
+				transform: translateY(0.25rem);
+			}
+		}
+
+		.footer__name {
+			font-family: var(--ff-serif);
+			font-size: var(--fs-title);
+			letter-spacing: 0.02em;
+			color: var(--clr-text);
 		}
 
 	}
