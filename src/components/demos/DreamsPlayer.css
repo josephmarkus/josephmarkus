@@ -45,8 +45,10 @@
 	.dreams-player__subtitle {
 		display: grid;
 		overflow-y: auto;
+		--subtitle-gap: 0.75rem;
+		position: relative;
 		overscroll-behavior: contain;
-		padding-inline-end: 0.75rem;
+		padding-inline-end: var(--subtitle-gap);
 		/* The page's scrollbar-color is inherited, and in Chrome it would switch the custom parts off. */
 		scrollbar-color: auto;
 
@@ -92,14 +94,19 @@
 		}
 	}
 
-	/* Both slides' text share one cell while they cross-fade. */
+	/*
+	 * While two slides cross-fade, the outgoing text lies over the box without sizing it, clipped
+	 * to it: the box follows only the incoming text, so its height never jumps to fit the old one.
+	 */
 	.dreams-player__line {
-		grid-area: 1 / 1;
 		white-space: pre-line;
 		text-wrap: pretty;
 		animation: dreams-line-in 0.45s ease both;
 
 		&[data-leaving] {
+			position: absolute;
+			inset: 0 var(--subtitle-gap) 0 0;
+			overflow: hidden;
 			animation: dreams-line-out 0.35s ease both;
 			pointer-events: none;
 		}
