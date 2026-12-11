@@ -1,0 +1,21 @@
+{
+	"name": "@josephmarkus/locker-note",
+	"version": "0.1.0",
+	"description": "A locker-code note for React: hidden behind tiles that settle like a combination lock when you reveal it.",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"sideEffects": [
+		"*.css"
+	],
+	"exports": {
+		".": "./src/index.ts",
+		"./styles.css": "./src/styles.css"
+	},
+	"peerDependencies": {
+		"react": ">=19"
+	},
+	"scripts": {
+		"test": "vitest run"
+	}
+}
