@@ -8,7 +8,6 @@
 	"files": {
 		"includes": [
 			"**",
-			"!legacy",
 			"!dist",
 			"!.astro",
 			"!**/*.astro",

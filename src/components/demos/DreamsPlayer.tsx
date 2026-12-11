@@ -119,7 +119,8 @@ export default function DreamsPlayer({ mode }: Props) {
 	backRef.current = back;
 
 	const goTo = (n: number) => {
-		if (n === slide) return;
+		// Like Next, the pills wait for the current slide to finish.
+		if (n === slide || busy) return;
 		if (n === slide + 1) next();
 		else {
 			engagedRef.current = true;
@@ -402,6 +403,12 @@ export default function DreamsPlayer({ mode }: Props) {
 									aria-current={n === slide ? "step" : undefined}
 									onClick={() => goTo(n)}
 									disabled={!ready}
+									aria-disabled={(busy && n !== slide) || undefined}
+									title={
+										busy && n !== slide
+											? "Wait for the slide to finish"
+											: undefined
+									}
 								>
 									{n === slide && (
 										// Keyed on the slide and duration, so the fill restarts with every press.

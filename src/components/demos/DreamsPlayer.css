@@ -322,12 +322,27 @@
 			);
 		}
 
-		&:hover:not(:disabled)::before {
+		&:hover:not(:disabled, [aria-disabled])::before {
 			background: color-mix(in oklab, currentColor 55%, transparent);
 		}
 
 		&:disabled {
 			cursor: default;
+		}
+
+		/* While a slide animates: no highlight, and the pill dims under the pointer or focus, like Next. */
+		&[aria-disabled] {
+			cursor: progress;
+
+			&::before {
+				transition:
+					background-color 0.2s ease,
+					opacity 0.2s ease;
+			}
+
+			&:is(:hover, :focus-visible)::before {
+				opacity: 0.35;
+			}
 		}
 	}
 
