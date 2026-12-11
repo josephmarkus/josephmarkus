@@ -1,0 +1,24 @@
+{
+	"name": "@josephmarkus/dreams-scene",
+	"version": "0.1.0",
+	"description": "Dreams and the Psychodynamic: a canvas and CSS scene for a talk on Freud and Jung, as a mountable module.",
+	"private": true,
+	"type": "module",
+	"sideEffects": [
+		"*.css"
+	],
+	"exports": {
+		".": {
+			"types": "./src/index.d.ts",
+			"default": "./src/index.js"
+		},
+		"./subtitles": {
+			"types": "./src/subtitles.d.ts",
+			"default": "./src/subtitles.js"
+		},
+		"./scene.css": "./src/scene.css"
+	},
+	"scripts": {
+		"test": "vitest run"
+	}
+}

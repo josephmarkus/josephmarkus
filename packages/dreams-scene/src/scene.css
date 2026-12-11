@@ -1,0 +1,143 @@
+/* Dreams & the psychodynamic: presentation scene. Locked style: see STYLE.md */
+/* Locked style: see STYLE.md in the dreams repo */
+.stage {
+  --moon: #f0d78c;
+  --moon-hi: #fff3c4;
+  --moonlight: rgba(255, 224, 140, .32);
+  color-scheme: dark;
+}
+
+/* ================= THE STAGE ================= */
+.stage {
+  position: absolute; inset: 0; overflow: hidden;
+  container-type: size;
+  /* pen 2 background, plus a faint purple haze at the horizon */
+  background-color: #112;
+  background-image:
+    radial-gradient(ellipse 70% 30% at 50% 58%, rgba(90, 60, 130, .28), rgba(90, 60, 130, 0)),
+    radial-gradient(ellipse at center, rgba(39,54,79,1) 0%, rgba(17,17,34,1) 50%, rgba(17,17,34,1) 100%);
+  background-position: 0 0, 50% 0%;
+  background-size: 100% 100%, 150cqw 150cqw;
+  background-repeat: no-repeat;
+}
+.layer { position: absolute; inset: 0; }
+
+/* pen 2: static twinkling stars */
+.twinkle .s { position: absolute; border-radius: 100%; animation: twinkle linear infinite; }
+@keyframes twinkle {
+  0%, 80%, 100% { opacity: .7; box-shadow: 0 0 0 white, 0 0 0 white; }
+  95% { opacity: 1; box-shadow: 0 0 2px white, 0 0 4px white; }
+}
+/* pen 6: 1px stars that breathe */
+.tiny .s { position: absolute; width: 1px; height: 1px; border-radius: 1px; background: #fff; animation: dim infinite alternate ease-in-out; }
+@keyframes dim { to { opacity: .3; } }
+
+/* pen 1: one shooting star every 10 seconds, recoloured to soft lavender-white */
+.ss-wrap { position: absolute; transform: rotateZ(40deg); transform-origin: 0 0; }
+.shooting_star {
+  --t: 10s;
+  --ss-head: rgba(236, 228, 255, .95);
+  --ss-tail: rgba(150, 128, 210, 0);
+  --ss-glow: rgba(190, 170, 240, .65);
+  position: relative; height: 2px; width: 0; opacity: 0;
+  /* --fade moves the transparent end of the gradient toward the head, so the tail fades first */
+  background: linear-gradient(to right, var(--ss-tail) var(--fade), var(--ss-head));
+  border-radius: 999px;
+  filter: drop-shadow(0 0 5px var(--ss-glow));
+  animation: tail var(--t) ease-out infinite, tailfade var(--t) linear infinite, starfade var(--t) linear infinite, shooting var(--t) ease-in-out infinite;
+  animation-delay: 1.5s;
+}
+@property --fade { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.shooting_star::before, .shooting_star::after {
+  content: ''; position: absolute; top: calc(50% - 1px); right: 0; height: 2px; width: 0;
+  background: linear-gradient(-45deg, var(--ss-tail), var(--ss-head), var(--ss-tail));
+  border-radius: 100%;
+  transform: translateX(50%) rotateZ(45deg);
+  animation: shining var(--t) ease-out infinite;
+  animation-delay: 1.5s;
+}
+.shooting_star::after { transform: translateX(50%) rotateZ(-45deg); }
+/* the streak grows, then holds its length while it fades: tail first, head last */
+@keyframes tail { 0% { width: 0; } 20%, 100% { width: 100px; } }
+@keyframes tailfade { 0%, 28% { --fade: 0%; } 55%, 100% { --fade: 100%; } }
+@keyframes starfade { 0% { opacity: 0; } 3%, 42% { opacity: 1; } 60%, 100% { opacity: 0; } }
+@keyframes shining { 0% { width: 0; opacity: 1; } 25% { width: 30px; opacity: 1; } 45% { width: 30px; opacity: .8; } 60%, 100% { width: 30px; opacity: 0; } }
+@keyframes shooting { 0% { transform: translateX(0); } 60%, 100% { transform: translateX(300px); } }
+
+/* pen 5's crescent geometry (disc minus offset disc), cut with clip-path; pen 6's glow and bob */
+.moon-wrap {
+  position: absolute; right: 33%; top: 14%;
+  filter: drop-shadow(0 0 .5rem var(--moonlight)) drop-shadow(0 0 1.5rem var(--moonlight)) drop-shadow(0 0 4rem var(--moonlight));
+  animation: bob 6s alternate infinite ease-in-out;
+}
+.moon {
+  width: 17cqh; height: 17cqh;
+  background: radial-gradient(circle at 35% 35%, var(--moon-hi), var(--moon) 75%);
+  clip-path: url(#crescent);
+  transform: rotate(-25deg);
+}
+@keyframes bob { to { transform: translateY(1.2cqh); } }
+
+canvas.layer { width: 100%; height: 100%; }
+
+
+canvas.layer { width: 100%; height: 100%; }
+.stage.bright { filter: brightness(1.28) contrast(1.06); }
+
+/* ---- opening: every layer starts hidden and blurred, then layers in ---- */
+.intro { opacity: 0; filter: blur(10px); transition: opacity 3.2s ease, filter 3.4s ease; }
+.intro.shown { opacity: 1; filter: blur(0); }
+#veil { position: absolute; inset: 0; background: #05040b; transition: opacity 3.5s ease; z-index: 20; pointer-events: none; }
+#veil.shown { opacity: 0; }
+
+/* ---- beat slots: dream dissolve. In: blur → sharp, drifting down into place. Out: blur, sink, fade ---- */
+.slot { opacity: 0; filter: blur(14px); transform: translateY(-1.2cqh);
+        transition: opacity 2.2s ease-in-out, filter 2.4s ease-in-out, transform 2.6s ease-in-out; }
+.slot.on { opacity: 1; filter: blur(0); transform: none; transition-delay: .6s; }
+.slot.out { opacity: 0; filter: blur(14px); transform: translateY(1.5cqh); transition-delay: 0s; }
+#motes { pointer-events: none; }
+
+/* ---- eyes-closed transition: soft lids close from top and bottom ---- */
+#lids { position: absolute; inset: 0; pointer-events: none; z-index: 15; }
+#lids::before, #lids::after { content: ''; position: absolute; left: 0; right: 0; height: 62%;
+  transition: transform 1.4s cubic-bezier(.6,0,.4,1); }
+#lids::before { top: 0; background: linear-gradient(#05040b 82%, rgba(5,4,11,0)); transform: translateY(-100%); }
+#lids::after { bottom: 0; background: linear-gradient(rgba(5,4,11,0), #05040b 18%); transform: translateY(100%); }
+#lids.closed::before, #lids.closed::after { transform: translateY(0); }
+
+/* ---- finale: rising into the sky. The land sinks out of view, nearest layers first; the sky drifts only a little ---- */
+#l-props, #l-shrubsNear, #l-rise, #l-roadNear, #l-plain, #l-shrubsFar, #l-roadFar, #l-mtnMid, #l-mtnBack, #i-twinkle, #i-tiny, #i-moon {
+  transition: opacity 3.2s ease, filter 3.4s ease, transform 5s cubic-bezier(.55,0,.35,1); }
+.stage.ascend #l-props, .stage.ascend #l-shrubsNear { transform: translateY(110%); opacity: 0; transition: transform 4.6s cubic-bezier(.55,0,.35,1) 0s,   opacity 3s ease 1.8s; }
+.stage.ascend #l-rise    { transform: translateY(100%); opacity: 0; transition: transform 5.2s cubic-bezier(.55,0,.35,1) .4s,  opacity 3s ease 2.6s; }
+.stage.ascend #l-plain, .stage.ascend #l-shrubsFar { transform: translateY(85%);  opacity: 0; transition: transform 5.8s cubic-bezier(.55,0,.35,1) .8s,  opacity 3s ease 3.4s; }
+.stage.ascend #l-mtnMid  { transform: translateY(75%);  opacity: 0; transition: transform 6.4s cubic-bezier(.55,0,.35,1) 1.2s, opacity 3.2s ease 4.2s; }
+.stage.ascend #l-mtnBack { transform: translateY(65%);  opacity: 0; transition: transform 7s cubic-bezier(.55,0,.35,1) 1.6s,   opacity 3.4s ease 5s; }
+.stage.ascend #l-roadNear, .stage.ascend #l-roadFar { opacity: 0; filter: blur(8px); transition: opacity 1.8s ease, filter 1.8s ease; }
+.stage.ascend #i-twinkle, .stage.ascend #i-tiny { transform: translateY(14%); transition: transform 9s cubic-bezier(.45,0,.3,1) .5s; }
+#i-twinkle2 { opacity: 0; transition: opacity 3s ease; }
+.stage.ascend #i-twinkle2 { opacity: 1; transition: opacity 6s ease 3s; }
+.stage.ascend #i-moon { transform: translateY(18%); transition: transform 9s cubic-bezier(.45,0,.3,1) .5s; }
+
+/* ---- back from the finale: the land rises back in reverse — farthest first, nearest last, the road after its ground ---- */
+.stage.return #l-mtnBack  { transition: transform 4s cubic-bezier(.3,0,.2,1) 0s,   opacity 2.4s ease 0s; }
+.stage.return #l-mtnMid   { transition: transform 4s cubic-bezier(.3,0,.2,1) .6s,  opacity 2.4s ease .6s; }
+.stage.return #l-plain, .stage.return #l-shrubsFar   { transition: transform 4s cubic-bezier(.3,0,.2,1) 1.2s, opacity 2.4s ease 1.2s; }
+.stage.return #l-rise     { transition: transform 4s cubic-bezier(.3,0,.2,1) 1.8s, opacity 2.4s ease 1.8s; }
+.stage.return #l-props, .stage.return #l-shrubsNear  { transition: transform 4s cubic-bezier(.3,0,.2,1) 2.4s, opacity 2.4s ease 2.4s; }
+.stage.return #l-roadNear { transition: opacity 2s ease 4.4s, filter 2s ease 4.4s; }
+.stage.return #l-roadFar  { transition: opacity 2s ease 5.2s, filter 2s ease 5.2s; }
+.stage.return #i-twinkle, .stage.return #i-tiny, .stage.return #i-moon { transition: transform 6s cubic-bezier(.45,0,.3,1) 0s; }
+.stage.return #i-twinkle2 { transition: opacity 2.5s ease 0s; }
+
+/* ---- before the start: the moon waits in the middle of the dark (above the veil), shooting stars pass now and then ---- */
+#i-moon { transition: transform var(--moon-dur, 4.6s) cubic-bezier(.45,0,.25,1); }
+.stage:not(.begun) #i-moon, .stage:not(.begun) #ss { z-index: 21; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage *::before, .stage *::after { animation-play-state: paused !important; }
+  .intro, .slot, #veil, #lids::before, #lids::after { transition-duration: .01s !important; }
+}
+
+/* jumpTo(): build a slide's state with every transition off */
+.stage.still, .stage.still *, .stage.still *::before, .stage.still *::after { transition: none !important; }
