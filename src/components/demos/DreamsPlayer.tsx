@@ -21,6 +21,7 @@ const fromHash = (hash: string) => {
 export default function DreamsPlayer({ mode }: Props) {
 	const playerRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
+	const subtitleRef = useRef<HTMLParagraphElement>(null);
 	const sceneRef = useRef<DreamsScene | null>(null);
 	const mountRef = useRef<
 		typeof import("@josephmarkus/dreams-scene").mount | null
@@ -195,6 +196,12 @@ export default function DreamsPlayer({ mode }: Props) {
 		};
 	}, [overlay]);
 
+	// Each slide's script starts at the top of the subtitle box.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every slide change by design
+	useEffect(() => {
+		if (subtitleRef.current) subtitleRef.current.scrollTop = 0;
+	}, [slide]);
+
 	const atStart = slide === 0;
 	const atEnd = slide === TOTAL - 1;
 
@@ -212,16 +219,23 @@ export default function DreamsPlayer({ mode }: Props) {
 			</div>
 
 			<div className="dreams-player__chrome">
-				<p className="dreams-player__subtitle" aria-live="polite">
+				<p
+					ref={subtitleRef}
+					className="dreams-player__subtitle"
+					aria-live="polite"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so keyboard users need to reach it
+					tabIndex={0}
+				>
 					{SUBTITLES[slide]}
 				</p>
 
 				<div className="dreams-player__controls">
 					<button
 						type="button"
-						className="dreams-player__button"
+						className="dreams-player__button dreams-player__button--prev"
 						onClick={back}
 						disabled={atStart || !ready}
+						data-hidden={atStart || undefined}
 						aria-label="Previous slide"
 					>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -242,7 +256,14 @@ export default function DreamsPlayer({ mode }: Props) {
 						aria-label={atStart ? "Start" : "Next slide"}
 						title={busy ? "Wait for the scene to arrive" : undefined}
 					>
-						{atStart && <span>Start</span>}
+						{/* Always rendered, so it can fade and fold away once the talk has begun. */}
+						<span
+							className="dreams-player__label"
+							data-hidden={!atStart || undefined}
+							aria-hidden="true"
+						>
+							Start
+						</span>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="m9 18 6-6-6-6" />
 						</svg>
@@ -310,6 +331,14 @@ export default function DreamsPlayer({ mode }: Props) {
 											key={`${slide}-${fillMs}`}
 											className="dreams-player__fill"
 											style={{ animationDuration: `${fillMs}ms` }}
+										/>
+									)}
+									{n < slide && (
+										// A fresh element as the pill finishes, so its solid fill fades down to the done colour.
+										<span
+											key="done"
+											className="dreams-player__fill"
+											data-done=""
 										/>
 									)}
 								</button>

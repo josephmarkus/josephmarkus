@@ -37,8 +37,18 @@
 		gap: 0.5rem;
 	}
 
+	/*
+	 * The script, word for word: often several paragraphs. A fixed height that scrolls keeps the card
+	 * from changing size between slides; each slide starts back at the top.
+	 */
 	.dreams-player__subtitle {
-		min-height: 3lh;
+		height: 7lh;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklab, currentColor 35%, transparent)
+			transparent;
+		white-space: pre-line;
 		font-size: var(--fs-sm);
 		color: var(--clr-muted, var(--chrome-muted));
 		text-wrap: pretty;
@@ -63,12 +73,17 @@
 	}
 
 	.dreams-player__button {
+		/* Icon buttons are exact circles: a fixed square box, the icon centred in it. */
+		--size: 2.75rem;
+		--icon: 1.15rem;
+		--icon-inset: calc((var(--size) - 2px - var(--icon)) / 2);
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
+		flex-shrink: 0;
 		gap: 0.35rem;
-		min-width: 2.75rem;
-		height: 2.75rem;
+		min-width: var(--size);
+		height: var(--size);
 		padding-inline: 0.75rem;
 		border: 1px solid color-mix(in oklab, currentColor 25%, transparent);
 		border-radius: var(--radius-pill, 999px);
@@ -81,11 +96,15 @@
 		transition:
 			background-color 0.2s ease,
 			border-color 0.2s ease,
-			opacity 0.2s ease;
+			opacity 0.3s ease,
+			visibility 0.3s;
 
 		& svg {
-			width: 1.15rem;
-			height: 1.15rem;
+			/* block, not inline: an inline SVG sits on the text baseline, half a pixel high in WebKit */
+			display: block;
+			flex-shrink: 0;
+			width: var(--icon);
+			height: var(--icon);
 			fill: none;
 			stroke: currentColor;
 			stroke-width: 2;
@@ -110,6 +129,48 @@
 
 		&[aria-disabled] {
 			cursor: progress;
+		}
+
+		/* Icon only (the close link's text is visually hidden). */
+		&:not(:has(> span:not(.visually-hidden))) {
+			width: var(--size);
+			padding: 0;
+		}
+	}
+
+	/* Previous only appears once there is somewhere to go back to: it fades in as the talk starts. */
+	.dreams-player__button--prev[data-hidden] {
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	/*
+	 * Next: the icon keeps its circle's slot on the right, and the "Start" label in front of it fades
+	 * and folds away, so the pill shrinks smoothly into the same circle as Previous.
+	 */
+	.dreams-player__button--next {
+		gap: 0;
+		padding: 0;
+
+		& svg {
+			margin-inline: var(--icon-inset);
+		}
+	}
+
+	.dreams-player__label {
+		overflow: hidden;
+		max-width: 4rem;
+		padding-inline-start: 1rem;
+		white-space: nowrap;
+		transition:
+			opacity 0.25s ease,
+			max-width 0.4s var(--ease-out, ease-out) 0.1s,
+			padding 0.4s var(--ease-out, ease-out) 0.1s;
+
+		&[data-hidden] {
+			max-width: 0;
+			padding-inline-start: 0;
+			opacity: 0;
 		}
 	}
 
@@ -182,6 +243,21 @@
 			animation: dreams-fill linear both;
 			animation-duration: inherit;
 		}
+
+		/* A finished pill: full, fading from solid down to the done colour of the track beneath. */
+		&[data-done] {
+			animation: dreams-done 0.8s ease both;
+
+			&::before {
+				animation: none;
+			}
+		}
+	}
+
+	@keyframes dreams-done {
+		to {
+			opacity: 0;
+		}
 	}
 
 	/* transform, not `translate`: WebKit runs transform animations on the compositor. */
@@ -228,7 +304,8 @@
 
 		& .dreams-player__subtitle {
 			max-width: 60ch;
-			min-height: 0;
+			height: auto;
+			max-height: 30vh;
 			font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
 			color: var(--chrome-text);
 			text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
