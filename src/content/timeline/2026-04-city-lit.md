@@ -1,7 +1,7 @@
 ---
 date: 2026-04-29
 title: "Counselling: An Introduction"
-blurb: My first step into counselling. A 10-week programme at City Lit that teaches listening skills and demonstrates their power to heal.
+blurb: I took my first step into counselling with a 10-week programme at City Lit that teaches listening skills. It got me interested in exploring counselling further.
 visual:
   kind: image
   src: ../../assets/timeline/citylit-certificate.jpg
