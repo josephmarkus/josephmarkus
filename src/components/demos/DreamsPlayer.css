@@ -7,6 +7,7 @@
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 		color: var(--chrome-text);
+		container: dreams-player / inline-size;
 	}
 
 	.dreams-player__screen {
@@ -145,6 +146,7 @@
 
 	.dreams-player__counter {
 		min-width: 7.5ch;
+		white-space: nowrap;
 		text-align: center;
 		font-size: var(--fs-sm);
 		font-variant-numeric: tabular-nums;
@@ -482,5 +484,22 @@
 	.dreams-player:fullscreen {
 		width: 100vw;
 		height: 100vh;
+	}
+
+	/*
+	 * Narrow players (phones): "Slide n / 18" takes its own line above the buttons, so the row of
+	 * Previous, Next/Start and Full screen never has to squeeze or wrap the counter's text.
+	 */
+	@container dreams-player (max-width: 30rem) {
+		.dreams-player__controls {
+			flex-wrap: wrap;
+			row-gap: 0.5rem;
+		}
+
+		.dreams-player__counter {
+			order: -1;
+			flex-basis: 100%;
+			text-align: start;
+		}
 	}
 }
