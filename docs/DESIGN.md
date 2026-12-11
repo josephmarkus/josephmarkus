@@ -25,7 +25,7 @@ Both schemes are dark enough for stars. Colours switch with `light-dark()`; `col
 
 ## Sky (`src/components/StarField.astro`)
 
-Fixed behind everything: a haze gradient, 110 twinkle stars, 140 tiny stars and one shooting star, styled like the `/dreams` pens.
+Fixed behind everything: a haze gradient, 90 coloured stars (a quarter of them glint), 110 still tiny stars and one shooting star, styled like the `/dreams` pens.
 
 1. **Every browser:** positions, sizes and timings are generated at build time with a seeded PRNG and passed as inline custom properties. No runtime JavaScript.
 2. **CSS `random()`** (now in Safari and Chrome): an `@supports` block overrides them with `random()`, so the sky changes on every load.
