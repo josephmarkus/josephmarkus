@@ -1,0 +1,141 @@
+# Site redesign plan
+
+Reimagine josephmarkus.co.uk as a chronological timeline of visual, interactive cards ("this is what I'm working on"), built with Astro + React islands and modern CSS. The site, LinkedIn and the CV each get a distinct job:
+
+- **Site**: what I'm making and learning now, shown, not told.
+- **LinkedIn**: the career story.
+- **CV**: the formal document.
+
+Each section below is self-contained: pick one up, build it, preview locally, commit to the `redesign` branch. Nothing is pushed until section 9.
+
+## Decisions (from the grilling session, 2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Build output | Normal Astro static build (HTML per route + `_astro/` assets). Astro pages, React islands only where interactive. |
+| 2 | Hosting | GitHub Pages via GitHub Actions (free: public repo). Custom domain `www.josephmarkus.co.uk` kept. |
+| 3 | Styling | Hand-written modern CSS: nesting, `@layer`, `@property`, container queries, `light-dark()`, `oklch()`, scroll-driven animations, view transitions, `random()`. No Tailwind. |
+| 4 | Gym locker | `packages/locker-note/`: npm workspace package, React peer dep only, plain CSS, inline SVG icons, tests ported. SetSweat keeps its own copy for now. |
+| 5 | Dreams engine | Stays vanilla JS (`// @ts-check` + JSDoc), wrapped behind a `mount()` API in `packages/dreams-scene/`. Not ported to React. |
+| 6 | Dreams slides | One slide = one beat (key press): 19 slides (initial state + 18 presses). Counter "Slide 9 / 19 · The masked stranger". |
+| 7 | Dreams subtitles | Hand-written, one per beat, stored as data next to the engine. `SCRIPT.md` / `practice.html` are never published. |
+| 8 | Timeline order | Newest first, dated by start month. |
+| 9 | Homepage | Minimal hero (photo, name, LinkedIn, email) + timeline. About, What drives me, Connect sections removed. |
+| 10 | Visual theme | Reuse current tokens (Instrument Serif + Inter, `#4E3524` / `#1E1A17` backgrounds, `#E76BA3` accent, light/dark). Background inspired by the `/dreams` stars. One prototype for approval, no multi-direction spike. |
+| 11 | `random()` | Progressive enhancement: build-time seeded star positions for all browsers (zero runtime JS), overridden by `random()` inside `@supports`. Safari 26.2+ only at time of writing; Chrome unconfirmed, Firefox no. Small easter egg where supported. |
+| 12 | Cards | Content collection, one markdown file per card; blurb ≤ 280 chars enforced by schema. Interactive visuals hydrate `client:visible`. |
+| 13 | Dreams fullscreen | Card button uses the Fullscreen API on the inline player (keeps slide); falls back to linking `/dreams#n` where unsupported (iPhone). `/dreams` is keyboard-first, hash-tracked, auto-hiding controls. |
+| 14 | Dreams source of truth | One-off copy from `../dreams` at commit `f69678a`; the site's package is canonical afterwards. |
+| 15 | Workflow | Local `redesign` branch, one commit per section, preview with `astro dev` / `astro preview`. Merge + push to `main` only at cutover. |
+| 16 | Tooling | npm workspaces, TypeScript strict, Biome, Vitest (matching SetSweat). |
+| 17 | Defaults | `prefers-reduced-motion` respected; alt text on all visuals; full keyboard support; locker demo pre-filled, state in `localStorage`. |
+
+## Timeline cards
+
+| Date | Card | Visual | Source asset |
+|---|---|---|---|
+| Dec 2026 | Dreams and the Psychodynamic | Inline 19-slide player + fullscreen | `../dreams` @ `f69678a` |
+| 20 Nov 2026 | Introducing Gestalt: Theory and Practice (Gestalt Centre) | Certificate render, cropped to exclude tutor/manager signatures | `~/Downloads/Markus, J.pdf` |
+| Oct 2026 | CPCAB Level 2 Certificate in Counselling Skills (London School of Counselling) | CPCAB logo | Downloaded from cpcab.co.uk, stored locally |
+| Aug 2026 | Gym locker note | Live `locker-note` demo | `../setsweat/src/components/LockerNote/` |
+| Apr 2026 | Counselling: An Introduction (City Lit, 29 Apr – 8 Jul 2026) | Certificate photo, perspective-corrected and trimmed | `~/Downloads/IMG_0403.HEIC` |
+| Nov 2025 | Essential Nose | Logo | `../essentialnose/diffuser-icon.svg` |
+| Sep 2025 | SetSweat | Logo | `../setsweat/public/logo-150.svg` |
+
+Hero portrait: `~/Downloads/IMG_6129.heic` (3088×2316), square crop around the face, light unsharp mask, AVIF + WebP at 2× display size via `<picture>`. Replaces `assets/me-square.jpeg` and `assets/me-wide.jpeg`.
+
+## Sections
+
+### 0. Scaffold
+
+- Create Astro project at repo root with `@astrojs/react`; `output: 'static'`.
+- `package.json` with npm workspaces `packages/*`; TS strict; Biome; Vitest.
+- Move current `index.html` to `legacy/index.html` (reference only, not built). Keep `CNAME` at root until cutover.
+- `.gitignore`: `node_modules`, `dist`, `.astro`.
+- **Done when:** `npm run dev` serves a placeholder page; `npm run build`, `npm run lint`, `npm test` all pass.
+
+### 1. Design prototype
+
+- Build hero + star background (simple version) + 3 placeholder cards (Dreams, Locker, City Lit) using current tokens.
+- Publish as a private artifact for review; iterate until approved.
+- Record the result in `docs/DESIGN.md`: tokens (colour, type scale, spacing, radii), card anatomy, timeline spine, motion rules, reduced-motion behaviour.
+- **Done when:** design approved and `DESIGN.md` written. All later sections build against it.
+
+### 2. Star background
+
+- Astro component generating N stars at build time with a seeded PRNG, each with inline custom properties (`--x`, `--y`, `--size`, `--delay`, `--duration`), styled like the `/dreams` twinkle + tiny layers (and optionally the shooting star).
+- `@supports (top: random(0%, 100%))` block overriding positions/timings with `random()`; comment explaining the two layers.
+- Easter egg line visible only when `random()` is supported.
+- `prefers-reduced-motion`: static stars, no twinkle or shooting star.
+- **Done when:** identical-looking sky in Chrome/Firefox (static) and Safari 26.2+ (random each load); no runtime JS.
+
+### 3. Assets
+
+- Portrait: crop, sharpen, resize, AVIF + WebP.
+- City Lit certificate: HEIC → perspective-correct → trim to the white page → AVIF + WebP (~1200px wide).
+- Gestalt certificate: render PDF page → crop to header/name/workshop/date (exclude signatures) → AVIF + WebP.
+- Logos: copy SetSweat and Essential Nose SVGs; download CPCAB logo from cpcab.co.uk.
+- Store under `src/assets/` so Astro's image pipeline handles sizes/formats where possible; delete `assets/me-*.jpeg`.
+- **Done when:** all visuals present, optimised, and previewed.
+
+### 4. Timeline
+
+- Content collection `src/content/timeline/*.md` with zod schema: `date`, `title`, `blurb` (`max(280)`), `visual` (component name or image), `links` (≤ 2).
+- Timeline layout: spine with date markers, cards newest first.
+- Card component: date → visual → title (Instrument Serif) → blurb → links.
+- Hero: photo, name, LinkedIn, email. Short footer.
+- Draft all 7 blurbs (first person, full stops, sentence case) for Joseph to edit.
+- Static visuals for all cards (logos, certificates); placeholders for Locker and Dreams until sections 5–7.
+- **Done when:** homepage renders all 7 cards in order; an over-long blurb fails the build.
+
+### 5. `locker-note` package (independent of 1–4 and 6)
+
+- Copy `../setsweat/src/components/LockerNote/` into `packages/locker-note/src/`.
+- Remove SetSweat dependencies: `useProfile`, `UnboxedHeaderRow`, `formatRelativeTime` (the `index.tsx` wrapper is replaced); inline `CutBox` and the surface class styles; drop `cn`; replace `lucide-react` Eye/EyeOff with inline SVGs.
+- Convert Tailwind classes to plain CSS shipped with the package.
+- Port `tileState.test.ts`, `LockerNote.test.tsx`, `index.test.tsx` to the new CSS/DOM.
+- Package `package.json`: React as peer dependency only; exports `LockerNoteField` and types.
+- Site demo island: wrapper with state in `localStorage`, pre-filled sample code, `client:visible`.
+- **Done when:** package tests pass; demo works in the Locker card.
+
+### 6. `dreams-scene` package (independent of 1–5)
+
+- Copy `index.html` stage markup, `css/scene.css`, `js/scene.js` from `../dreams` @ `f69678a` into `packages/dreams-scene/`.
+- Convert to an ES module with `// @ts-check` + JSDoc; scope element lookups to the stage element passed in (no global IDs).
+- API: `mount(stageEl, { keyboard?: boolean }) → { next(), prev(), goTo(n), beatCount, beat, on('beat', fn), destroy() }`. Global key listener only when `keyboard: true`.
+- `prev()` / `goTo(n)` may need the engine to rebuild state up to beat `n`; investigate `BEATS` / `nextBeat` and choose the simplest correct approach (e.g. replay from 0 with transitions disabled).
+- `subtitles.ts`: 19 hand-written subtitles + scene titles (drafted from `SCRIPT.md`, for Joseph to edit).
+- **Done when:** a test page can step forwards/backwards and jump to any beat without visual glitches; `destroy()` cleans up listeners, timers and RAF loops.
+
+### 7. Dreams player and `/dreams`
+
+- React island `DreamsPlayer`: renders the stage, mounts the engine, controls underneath (◀ ▶, "Slide n / 19 · Scene title"), subtitle text, fullscreen button.
+- Fullscreen API on the player element when supported; otherwise link to `/dreams#n`.
+- Lazy: `client:visible`, and the engine only mounts when in view; pause animation when out of view.
+- `/dreams` route: full viewport, `keyboard: true` (← → Space), hash tracks slide (`/dreams#9`), controls and subtitles auto-hide after inactivity, reappear on input.
+- **Done when:** card player and `/dreams` both work by mouse, touch and keyboard; deep links work.
+
+### 8. Polish
+
+- View transitions between `/` and `/dreams` (the Dreams card visual morphs into the full stage).
+- Scroll-driven entrance animations for cards (`animation-timeline: view()`), disabled under reduced motion.
+- Accessibility pass: focus order, visible focus, alt text, `aria-live` for subtitles, contrast.
+- Lighthouse pass (performance, accessibility, best practices, SEO).
+- Meta: title, description, Open Graph image, favicon.
+- **Done when:** Lighthouse ≥ 95 across the board locally; keyboard-only walkthrough works.
+
+### 9. Cutover
+
+- `.github/workflows/deploy.yml`: build with Astro, deploy with `actions/upload-pages-artifact` + `actions/deploy-pages`.
+- Move `CNAME` to `public/CNAME`; delete `legacy/`.
+- Merge `redesign` into `main` and push.
+- In repo settings, switch Pages → Source to "GitHub Actions".
+- Verify `https://www.josephmarkus.co.uk` and `/dreams`.
+- **Rollback:** switch Pages source back to "Deploy from branch" and revert the merge commit.
+
+## Out of scope
+
+- Publishing `locker-note` to npm.
+- Updating SetSweat to consume the package.
+- LinkedIn and CV content changes.
+- Publishing `SCRIPT.md`, `practice.html` or the script PDF.
