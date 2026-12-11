@@ -3,6 +3,7 @@ import { Picture } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import DreamsPlayer from "./demos/DreamsPlayer";
 import LockerNoteDemo from "./demos/LockerNoteDemo";
+import EssentialNoseLogo from "./EssentialNoseLogo.astro";
 
 interface Props {
 	entry: CollectionEntry<"timeline">;
@@ -33,17 +34,33 @@ const headingId = `card-${entry.id}`;
 				)
 			}
 			{
+				visual.kind === "lockup" && (
+					<div class="card__logo" style={{ "--logo-bg": visual.background }}>
+						<EssentialNoseLogo />
+					</div>
+				)
+			}
+			{
 				visual.kind === "image" && visual.treatment === "logo" && (
 					<div class="card__logo" style={{ "--logo-bg": visual.background }}>
 						{visual.src.format === "svg" ? (
-							<img src={visual.src.src} alt={visual.alt} loading="lazy" decoding="async" />
+							<img
+								class="card__wordmark"
+								src={visual.src.src}
+								alt={visual.alt}
+								width={visual.src.width}
+								height={visual.src.height}
+								loading="lazy"
+								decoding="async"
+							/>
 						) : (
 							<Picture
 								src={visual.src}
 								alt={visual.alt}
 								formats={["avif", "webp"]}
-								widths={[240, 480]}
-								sizes="240px"
+								class="card__raster-logo"
+								widths={[320, 640]}
+								sizes="18rem"
 							/>
 						)}
 					</div>
@@ -130,7 +147,6 @@ const headingId = `card-${entry.id}`;
 			border: 1px solid var(--clr-line);
 			border-radius: var(--radius-card);
 			background: var(--clr-surface-glass);
-			backdrop-filter: blur(6px);
 			box-shadow: var(--shadow);
 		}
 
@@ -195,6 +211,17 @@ const headingId = `card-${entry.id}`;
 			& img {
 				max-height: 8rem;
 			}
+
+			/* The <picture> wrapper is inline; let the image size against the panel instead. */
+			& picture {
+				display: contents;
+			}
+
+			/* Wordmarks take their width from the panel, not from their tiny intrinsic size. */
+			& :is(.card__wordmark, .card__raster-logo) {
+				width: min(18rem, 75%);
+				max-width: none;
+			}
 		}
 
 		/* Certificates: the paper, slightly tilted, on a dark ground; straightens on hover. */
@@ -202,38 +229,41 @@ const headingId = `card-${entry.id}`;
 			display: grid;
 			place-items: center;
 			aspect-ratio: 16 / 10;
-			padding: clamp(1rem, 4cqi, 2rem);
 			overflow: hidden;
 			border-radius: var(--radius-visual);
 			background:
 				radial-gradient(circle at 50% 30%, oklch(50% 0.05 60 / 0.35), transparent 70%),
 				light-dark(#2b1e15, #151210);
 
-			& :is(img, picture) {
-				max-height: 100%;
-				width: auto;
-				height: auto;
-				max-width: 80%;
-				object-fit: contain;
+			/*
+			 * Every certificate is drawn at the same height (a share of the panel, via container units),
+			 * whatever its paper size or pixel dimensions, so the documents match from card to card.
+			 */
+			container-type: size;
+
+			& picture {
+				display: contents;
 			}
 
 			& img {
-				max-height: 22rem;
+				height: 80cqh;
+				width: auto;
+				max-width: 85cqw;
+				object-fit: contain;
 				border-radius: 2px;
 				box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
-				rotate: -2deg;
-				transition: rotate 0.5s var(--ease-out), scale 0.5s var(--ease-out);
+				transform: rotate(-2deg);
+				transition: transform 0.5s var(--ease-out);
 			}
 
 			&:hover img {
-				rotate: 0deg;
-				scale: 1.03;
+				transform: scale(1.03);
 			}
 		}
 
 		/* Wide cards: text beside the logo/document; demos stay full width. */
 		@container entry (min-width: 42rem) {
-			.card:has(.card__visual[data-kind="image"]) {
+			.card:has(.card__visual:is([data-kind="image"], [data-kind="lockup"])) {
 				grid-template-columns: repeat(2, minmax(0, 1fr));
 				align-items: center;
 
@@ -255,8 +285,7 @@ const headingId = `card-${entry.id}`;
 				@keyframes card-in {
 					from {
 						opacity: 0;
-						translate: 0 2rem;
-						scale: 0.97;
+						transform: translateY(2rem) scale(0.97);
 					}
 				}
 			}

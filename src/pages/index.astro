@@ -49,7 +49,6 @@ const year = new Date().getFullYear();
 
 	<footer class="footer">
 		<p>© {year} Joseph Markus.</p>
-		<p class="footer__random">✦ Your browser placed these stars with CSS random().</p>
 	</footer>
 </Base>
 
@@ -148,15 +147,5 @@ const year = new Date().getFullYear();
 			font-size: var(--fs-sm);
 		}
 
-		.footer__random {
-			display: none;
-			color: color-mix(in oklab, var(--clr-muted) 75%, transparent);
-		}
-
-		@supports (top: random(0%, 100%)) {
-			.footer__random {
-				display: block;
-			}
-		}
 	}
 </style>

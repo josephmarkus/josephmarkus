@@ -149,7 +149,11 @@ Changes from the plan, found while building:
 - **Going back or jumping:** the player destroys and remounts the engine, then `jumpTo(n)` builds slide `n`'s state with transitions off. Going forward one press plays the real animation.
 - **Opening lock:** Next is held while a scene is still arriving (13.5 s for the opening). The button pulses and has `aria-disabled` set while it waits.
 - **Locker tests:** `index.test.tsx` was not ported, because the SetSweat wrapper it tested (`useProfile`) was replaced by the site's demo. Tests that only asserted Tailwind classes now assert the plain CSS classes, or were dropped where they tested styling alone.
-- **City Lit certificate:** shown whole. It includes the Head of Programme's signature. The Gestalt certificate is cropped above its signatures, as agreed.
+- **Certificates:** both shown as whole pages at the same height (City Lit and Gestalt), as requested later.
+- **CPCAB card:** uses the London School of Counselling logo.
+- **Essential Nose and SetSweat cards:** full logos. The Essential Nose lockup is rebuilt from its header (icon plus Cormorant Garamond Bold).
+- **Performance (Safari freeze):** the sky's keyframes clashed with the dreams scene's global `twinkle` and `shooting` keyframes, which animate `box-shadow`, so the background repainted every frame. Fixed by renaming the sky's keyframes to `sky-*`. Most stars are now static. All animations use only opacity or transform. The inline scene stays paused until it's used and while it's off-screen, and canvases are freed when the scene is destroyed. Idle WebKit CPU fell from about 70% to about 3%.
+- **Dreams pills:** one pill per slide. The current pill fills over that slide's animation time.
 - **Biome:** excludes Markdown, because its Markdown formatter flattens YAML frontmatter.
 - **Design spike:** no separate artifact. The design was checked through local screenshots, and `docs/DESIGN.md` records it.
 

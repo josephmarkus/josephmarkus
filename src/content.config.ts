@@ -24,6 +24,12 @@ const timeline = defineCollection({
 					background: z.string().optional(),
 				}),
 				z.object({
+					/** A logo drawn as markup (icon and set type), to match the project's own header. */
+					kind: z.literal("lockup"),
+					lockup: z.enum(["essential-nose"]),
+					background: z.string().optional(),
+				}),
+				z.object({
 					kind: z.literal("demo"),
 					demo: z.enum(["locker-note", "dreams"]),
 				}),

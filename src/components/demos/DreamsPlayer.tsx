@@ -26,7 +26,22 @@ export default function DreamsPlayer({ mode }: Props) {
 		typeof import("@josephmarkus/dreams-scene").mount | null
 	>(null);
 	const backRef = useRef(() => {});
+	// Inline, the scene costs nothing until someone engages with it, and nothing while it's off-screen.
+	const engagedRef = useRef(mode === "page");
+	const visibleRef = useRef(true);
+	const applyPause = useCallback(() => {
+		const offscreen = !visibleRef.current && !document.fullscreenElement;
+		sceneRef.current?.setPaused(
+			mode === "inline" && (!engagedRef.current || offscreen),
+		);
+	}, [mode]);
+	const engage = useCallback(() => {
+		engagedRef.current = true;
+		applyPause();
+	}, [applyPause]);
 	const [slide, setSlide] = useState(0);
+	/** How long the current slide's animation runs, so its pill can fill over exactly that time. */
+	const [fillMs, setFillMs] = useState(0);
 	const [ready, setReady] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [fullscreen, setFullscreen] = useState(false);
@@ -37,6 +52,9 @@ export default function DreamsPlayer({ mode }: Props) {
 	const show = useCallback(
 		(n: number) => {
 			setSlide(n);
+			setFillMs(0);
+			// The engine reports the press before it sets its lock, so read the lock a tick later.
+			setTimeout(() => setFillMs(sceneRef.current?.busyFor() ?? 0), 0);
 			if (mode === "page")
 				history.replaceState(null, "", n > 0 ? `#${n + 1}` : location.pathname);
 		},
@@ -57,19 +75,23 @@ export default function DreamsPlayer({ mode }: Props) {
 				onBack: () => backRef.current(),
 			});
 			sceneRef.current = scene;
+			applyPause();
 			scene.jumpTo(n);
 			show(n);
 		},
-		[mode, show],
+		[mode, show, applyPause],
 	);
 
 	const next = () => {
+		engage();
 		sceneRef.current?.next();
 	};
 
 	const back = () => {
 		const current = sceneRef.current?.slide ?? 0;
-		if (current > 0) rebuild(current - 1);
+		if (current === 0) return;
+		engagedRef.current = true;
+		rebuild(current - 1);
 	};
 	// The engine's ← key calls back through this, so it never holds a stale `rebuild`.
 	backRef.current = back;
@@ -77,7 +99,10 @@ export default function DreamsPlayer({ mode }: Props) {
 	const goTo = (n: number) => {
 		if (n === slide) return;
 		if (n === slide + 1) next();
-		else rebuild(n);
+		else {
+			engagedRef.current = true;
+			rebuild(n);
+		}
 	};
 
 	// Mount the engine (loaded on demand: it's most of this island's weight).
@@ -105,17 +130,16 @@ export default function DreamsPlayer({ mode }: Props) {
 		return () => clearInterval(id);
 	}, []);
 
-	// Inline, stop painting the canvases while the card is off-screen.
+	// Inline, track whether the card is on screen (see applyPause).
 	useEffect(() => {
 		if (mode !== "inline" || !playerRef.current) return;
 		const io = new IntersectionObserver(([entry]) => {
-			sceneRef.current?.setPaused(
-				!entry.isIntersecting && !document.fullscreenElement,
-			);
+			visibleRef.current = entry.isIntersecting;
+			applyPause();
 		});
 		io.observe(playerRef.current);
 		return () => io.disconnect();
-	}, [mode]);
+	}, [mode, applyPause]);
 
 	// Fullscreen: element fullscreen where the browser has it (not iPhone Safari).
 	useEffect(() => {
@@ -139,7 +163,7 @@ export default function DreamsPlayer({ mode }: Props) {
 	useEffect(() => {
 		if (!fullscreen || mode === "page") return;
 		const onKey = (e: KeyboardEvent) => {
-			if (e.code === "ArrowRight") sceneRef.current?.next();
+			if (e.code === "ArrowRight") next();
 			else if (e.code === "ArrowLeft") back();
 		};
 		addEventListener("keydown", onKey);
@@ -232,7 +256,6 @@ export default function DreamsPlayer({ mode }: Props) {
 								type="button"
 								className="dreams-player__button"
 								onClick={toggleFullscreen}
-								aria-label={fullscreen ? "Exit full screen" : "Full screen"}
 							>
 								<svg viewBox="0 0 24 24" aria-hidden="true">
 									{fullscreen ? (
@@ -241,16 +264,17 @@ export default function DreamsPlayer({ mode }: Props) {
 										<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
 									)}
 								</svg>
+								<span>{fullscreen ? "Exit full screen" : "Full screen"}</span>
 							</button>
 						) : (
 							<a
 								className="dreams-player__button"
 								href={`/dreams#${slide + 1}`}
 							>
-								<span className="visually-hidden">Open full screen</span>
 								<svg viewBox="0 0 24 24" aria-hidden="true">
 									<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
 								</svg>
+								<span>Full screen</span>
 							</a>
 						))}
 					{mode === "page" && (
@@ -263,20 +287,35 @@ export default function DreamsPlayer({ mode }: Props) {
 					)}
 				</div>
 
-				<ol className="dreams-player__dots">
-					{SUBTITLES.map((_, n) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: slides are positional
-						<li key={n}>
-							<button
-								type="button"
-								className="dreams-player__dot"
-								aria-label={`Slide ${n + 1}`}
-								aria-current={n === slide ? "step" : undefined}
-								onClick={() => goTo(n)}
-								disabled={!ready}
-							/>
-						</li>
-					))}
+				<ol className="dreams-player__pills">
+					{SUBTITLES.map((_, n) => {
+						let state = "upcoming";
+						if (n < slide) state = "done";
+						else if (n === slide) state = "current";
+						return (
+							// biome-ignore lint/suspicious/noArrayIndexKey: slides are positional
+							<li key={n}>
+								<button
+									type="button"
+									className="dreams-player__pill"
+									data-state={state}
+									aria-label={`Slide ${n + 1}`}
+									aria-current={n === slide ? "step" : undefined}
+									onClick={() => goTo(n)}
+									disabled={!ready}
+								>
+									{n === slide && (
+										// Keyed on the slide and duration, so the fill restarts with every press.
+										<span
+											key={`${slide}-${fillMs}`}
+											className="dreams-player__fill"
+											style={{ animationDuration: `${fillMs}ms` }}
+										/>
+									)}
+								</button>
+							</li>
+						);
+					})}
 				</ol>
 			</div>
 		</div>

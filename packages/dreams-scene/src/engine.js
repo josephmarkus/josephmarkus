@@ -22,7 +22,17 @@ export function mount(root, options = {}) {
     const id = globalThis.setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms);
     timers.add(id); return id;
   };
-  const requestAnimationFrame = fn => alive ? globalThis.requestAnimationFrame(fn) : 0;
+  // While paused (off-screen), frame callbacks wait instead of running, so nothing paints.
+  const waiting = new Set();
+  const requestAnimationFrame = fn => {
+    if (!alive) return 0;
+    if (paused) { waiting.add(fn); return 0; }
+    return globalThis.requestAnimationFrame(fn);
+  };
+  // The long-lived canvases made off the page (rider, scratch, sampler), so destroy() can release their
+  // memory: Safari holds a canvas's pixels until it is collected. Shrub sprites are small and rebuilt per layout.
+  const offscreen = [];
+  const makeCanvas = () => { const c = document.createElement('canvas'); offscreen.push(c); return c; };
   let slide = 0, jumping = false;
   const onCue = (b, step) => { if (jumping) return; slide = slideOf(b, step); options.onSlide?.(slide); };
 
@@ -1051,7 +1061,7 @@ export function mount(root, options = {}) {
     c.restore();
   }
   let _rc = null;
-  const riderCanvas = (w, h) => { if (!_rc) _rc = document.createElement('canvas'); if (_rc.width !== w || _rc.height !== h) { _rc.width = w; _rc.height = h; } return _rc; };
+  const riderCanvas = (w, h) => { if (!_rc) _rc = makeCanvas(); if (_rc.width !== w || _rc.height !== h) { _rc.width = w; _rc.height = h; } return _rc; };
   const RUNNER_X = .875;   // between the near cactus and the far-right shrub
   const T = { x: null, wait: 0, runX: RUNNER_X, runA: 1, runStop: false, rider: 0 };
   function drawTrainScene() {
@@ -1392,7 +1402,7 @@ export function mount(root, options = {}) {
     const dx = px * DPR - cx, dy = py * DPR - cy; return dx * dx + dy * dy < r * r;
   }
   function measureTrain() { const keep = ctx; ctx = scratch.x; drawTrainScene(); ctx = keep; }
-  const scratch = { c: document.createElement('canvas') }; scratch.c.width = scratch.c.height = 4; scratch.x = scratch.c.getContext('2d');
+  const scratch = { c: makeCanvas() }; scratch.c.width = scratch.c.height = 4; scratch.x = scratch.c.getContext('2d');
   function resetTrain() { T.x = null; T.wait = 0; T.runX = RUNNER_X; T.runA = 1; T.rider = 0; busy = false; }
   let trainJungDone = false;
 
@@ -1448,7 +1458,7 @@ export function mount(root, options = {}) {
 
   // ================= PARTICLE DISPERSAL =================
   const flecks = [];
-  const sampler = document.createElement('canvas'), sctx = sampler.getContext('2d', { willReadFrequently: true });
+  const sampler = makeCanvas(), sctx = sampler.getContext('2d', { willReadFrequently: true });
   function disperse(slot) {
     if (reduce) return;
     const S = 5, sw = Math.max(1, Math.round(W / S)), sh = Math.max(1, Math.round(H / S));
@@ -1645,7 +1655,6 @@ export function mount(root, options = {}) {
   // ================= LOOP =================
   let lastT = performance.now();
   function loop(now) {
-    if (paused) { lastT = now; requestAnimationFrame(loop); return; }
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     maskTick(now); moveTick(now);
     if (!shrubsSettled) drawShrubs(now);
@@ -1702,12 +1711,21 @@ export function mount(root, options = {}) {
     /** Milliseconds until the scene will accept the next press. */
     busyFor() { return busyNav ? 500 : Math.max(0, navUntil - performance.now()); },
     jumpTo,
-    setPaused(p) { paused = p; },
+    setPaused(p) {
+      if (p === paused) return;
+      paused = p;
+      stage.classList.toggle('paused', p);
+      if (!p) { const fns = [...waiting]; waiting.clear(); fns.forEach(fn => globalThis.requestAnimationFrame(fn)); }
+    },
     destroy() {
       alive = false;
       timers.forEach(id => globalThis.clearTimeout(id)); timers.clear();
       resizeObserver.disconnect();
       if (options.keyboard) removeEventListener('keydown', onKey);
+      waiting.clear();
+      // Shrinking a canvas to nothing frees its pixels now, rather than whenever the browser collects it.
+      for (const c of [...root.querySelectorAll('canvas'), ...offscreen]) { c.width = 0; c.height = 0; }
+      offscreen.length = 0;
       root.replaceChildren();
     },
   };

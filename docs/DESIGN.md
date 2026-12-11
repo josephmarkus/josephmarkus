@@ -28,7 +28,9 @@ Both schemes are dark enough for stars. Colours switch with `light-dark()`; `col
 Fixed behind everything: a haze gradient, 110 twinkle stars, 140 tiny stars and one shooting star, styled like the `/dreams` pens.
 
 1. **Every browser:** positions, sizes and timings are generated at build time with a seeded PRNG and passed as inline custom properties. No runtime JavaScript.
-2. **CSS `random()`** (Safari 26.2+ at the time of writing): an `@supports` block overrides them with `random()`, so the sky changes on every load. A footer line ("Your browser placed these stars with CSS random()") appears only there.
+2. **CSS `random()`** (now in Safari and Chrome): an `@supports` block overrides them with `random()`, so the sky changes on every load.
+
+Only a quarter of the stars glint, with opacity-only keyframes named `sky-*`. They must not clash with the dreams scene's global keyframe names. An always-on background has to cost close to nothing.
 
 Reduced motion: no twinkle, no shooting star.
 
@@ -45,7 +47,7 @@ Reduced motion: no twinkle, no shooting star.
 
 ## Dreams player
 
-- **Inline:** a 16:10 screen, then subtitle, controls (◀, "Slide n / 18", ▶ or Start, full screen) and one dot per slide.
+- **Inline:** a 16:10 screen, then subtitle, controls (◀, "Slide n / 18", ▶ or Start, a "Full screen" button) and one pill per slide. The current pill fills over that slide's animation time. The scene stays paused until it's used and while it's off-screen.
 - **Full screen and `/dreams`:** the same controls move inside the scene, docked at the bottom over a dark scrim, and fade out after 3 s without input. They come back on pointer, touch or key, and stay while hovered or focused.
 - The stage has `view-transition-name: dreams-stage`; cross-document view transitions are on for `/` ↔ `/dreams`.
 

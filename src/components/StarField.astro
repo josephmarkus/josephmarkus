@@ -13,7 +13,7 @@ import { between, seededRandom } from "../lib/seeded-random";
 const rand = seededRandom(48151);
 const pick = (min: number, max: number, digits?: number) => between(rand, min, max, digits);
 
-const twinkle = Array.from({ length: 110 }, () => ({
+const twinkle = Array.from({ length: 90 }, () => ({
 	x: pick(0, 100),
 	y: pick(0, 100),
 	size: pick(1, 3, 0),
@@ -25,11 +25,9 @@ const twinkle = Array.from({ length: 110 }, () => ({
 	a: pick(0.7, 1, 1),
 }));
 
-const tiny = Array.from({ length: 140 }, () => ({
+const tiny = Array.from({ length: 110 }, () => ({
 	x: pick(0, 100),
 	y: pick(0, 100),
-	delay: pick(-5, 0, 1),
-	duration: pick(3.1, 6, 1),
 }));
 
 const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
@@ -38,9 +36,9 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 <div class="sky" aria-hidden="true">
 	<div class="sky__layer">
 		{
-			twinkle.map((s) => (
+			twinkle.map((s, i) => (
 				<span
-					class="star star--twinkle"
+					class:list={["star star--twinkle", { "star--glint": i % 4 === 0 }]}
 					style={`--x:${s.x}%;--y:${s.y}%;--size:${s.size}px;--delay:${s.delay}s;--duration:${s.duration}s;--colour:rgb(${s.r} ${s.g} ${s.b} / ${s.a})`}
 				/>
 			))
@@ -51,7 +49,7 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			tiny.map((s) => (
 				<span
 					class="star star--tiny"
-					style={`--x:${s.x}%;--y:${s.y}%;--delay:${s.delay}s;--duration:${s.duration}s`}
+					style={`--x:${s.x}%;--y:${s.y}%`}
 				/>
 			))
 		}
@@ -69,6 +67,7 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			z-index: -1;
 			overflow: hidden;
 			pointer-events: none;
+			contain: strict;
 			background:
 				radial-gradient(ellipse 90% 50% at 50% 0%, var(--clr-sky-haze), transparent 70%),
 				radial-gradient(ellipse 70% 40% at 80% 100%, oklch(40% 0.08 330 / 0.25), transparent 70%),
@@ -85,9 +84,6 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			left: var(--x);
 			top: var(--y);
 			border-radius: 50%;
-			animation-delay: var(--delay);
-			animation-duration: var(--duration);
-			animation-iteration-count: infinite;
 		}
 
 		/* dreams pen 2: static stars with an occasional glint */
@@ -95,38 +91,37 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			width: var(--size);
 			height: var(--size);
 			background: var(--colour);
-			animation-name: twinkle;
-			animation-timing-function: linear;
+			opacity: 0.8;
 		}
 
-		/* dreams pen 6: 1px stars that breathe */
+		/*
+		 * Only a quarter of the stars animate. An always-on background has to cost next to nothing:
+		 * hundreds of infinite animations kept a whole CPU core busy in Safari.
+		 */
+		.star--glint {
+			animation: sky-twinkle var(--duration) linear var(--delay) infinite;
+		}
+
+		/* dreams pen 6: 1px stars (still, here) */
 		.star--tiny {
 			width: 1px;
 			height: 1px;
 			background: #fff;
-			animation-name: dim;
-			animation-timing-function: ease-in-out;
-			animation-direction: alternate;
+			opacity: 0.65;
 		}
 
-		@keyframes twinkle {
+		/* Opacity only: WebKit repaints for an animated `scale`, but runs opacity on the compositor. */
+		@keyframes sky-twinkle {
 			0%,
 			80%,
 			100% {
-				opacity: 0.7;
-				box-shadow: 0 0 0 white;
+				opacity: 0.55;
 			}
 			95% {
 				opacity: 1;
-				box-shadow: 0 0 2px white, 0 0 4px white;
 			}
 		}
 
-		@keyframes dim {
-			to {
-				opacity: 0.3;
-			}
-		}
 
 		/*
 		 * The second layer of randomness. Without a key, each random() is resolved per element and per
@@ -141,13 +136,11 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			.star--twinkle {
 				width: random(--size, 1px, 3px, by 1px);
 				height: random(--size, 1px, 3px, by 1px);
-				animation-delay: random(-50s, -40s);
-				animation-duration: random(5s, 50s);
 			}
 
-			.star--tiny {
-				animation-delay: random(-5s, 0s);
-				animation-duration: random(3s, 6s);
+			.star--glint {
+				animation-delay: random(-50s, -40s);
+				animation-duration: random(5s, 50s);
 			}
 
 			.shooting {
@@ -156,7 +149,11 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 			}
 		}
 
-		/* dreams pen 1: one shooting star every 10 seconds, soft lavender-white */
+		/*
+		 * dreams pen 1: one shooting star every 10 seconds, soft lavender-white. The original grows its
+		 * tail with `width` and a registered property; here the streak is drawn once and only moves and
+		 * fades, so it never repaints.
+		 */
 		.shooting {
 			position: absolute;
 			left: var(--x);
@@ -166,70 +163,30 @@ const shooting = { x: pick(8, 55, 0), y: pick(3, 20, 0) };
 		}
 
 		.shooting__star {
-			--t: 10s;
-			--ss-head: rgb(236 228 255 / 0.95);
-			--ss-tail: rgb(150 128 210 / 0);
-			--ss-glow: rgb(190 170 240 / 0.65);
-			position: relative;
+			width: 100px;
 			height: 2px;
-			width: 0;
-			opacity: 0;
-			background: linear-gradient(to right, var(--ss-tail) var(--fade), var(--ss-head));
 			border-radius: 999px;
-			filter: drop-shadow(0 0 5px var(--ss-glow));
-			animation:
-				tail var(--t) ease-out infinite,
-				tailfade var(--t) linear infinite,
-				starfade var(--t) linear infinite,
-				shooting var(--t) ease-in-out infinite;
-			animation-delay: 3s;
+			background: linear-gradient(to right, rgb(150 128 210 / 0), rgb(236 228 255 / 0.95));
+			box-shadow: 0 0 6px rgb(190 170 240 / 0.5);
+			opacity: 0;
+			animation: sky-shooting 10s ease-in-out 3s infinite;
 		}
 
-		@property --fade {
-			syntax: "<percentage>";
-			inherits: false;
-			initial-value: 0%;
-		}
-
-		@keyframes tail {
+		@keyframes sky-shooting {
 			0% {
-				width: 0;
-			}
-			20%,
-			100% {
-				width: 100px;
-			}
-		}
-		@keyframes tailfade {
-			0%,
-			28% {
-				--fade: 0%;
-			}
-			55%,
-			100% {
-				--fade: 100%;
-			}
-		}
-		@keyframes starfade {
-			0% {
+				transform: translateX(-100px);
 				opacity: 0;
 			}
-			3%,
+			3% {
+				opacity: 1;
+			}
 			42% {
 				opacity: 1;
 			}
 			60%,
 			100% {
-				opacity: 0;
-			}
-		}
-		@keyframes shooting {
-			0% {
-				transform: translateX(0);
-			}
-			60%,
-			100% {
 				transform: translateX(300px);
+				opacity: 0;
 			}
 		}
 

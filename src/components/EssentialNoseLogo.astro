@@ -1,0 +1,50 @@
+---
+/**
+ * Essential Nose's header lockup, as the site itself draws it (src/components/Header.astro there):
+ * the diffuser icon (their trimmed header PNG) at 40px, an 8px gap, then the name in Cormorant Garamond Bold at 2rem with 0.03em
+ * tracking, both in the site's primary text colour. Scaled up here with the same proportions.
+ */
+import { Image } from "astro:assets";
+import icon from "../assets/timeline/essentialnose-icon.png";
+---
+
+<div class="en-logo" role="img" aria-label="Essential Nose logo">
+	<Image class="en-logo__icon" src={icon} alt="" width={120} height={120} />
+	<span class="en-logo__name" aria-hidden="true">Essential Nose</span>
+</div>
+
+<style>
+	@layer components {
+		.en-logo {
+			--scale: 1.5;
+			display: inline-flex;
+			align-items: center;
+			gap: calc(0.5rem * var(--scale));
+			color: #403020;
+		}
+
+		.en-logo :global(.en-logo__icon) {
+			display: block;
+			width: calc(2.5rem * var(--scale));
+			height: calc(2.5rem * var(--scale));
+		}
+
+		.en-logo__name {
+			font-family: "Cormorant Garamond", serif;
+			font-size: calc(2rem * var(--scale));
+			font-weight: 700;
+			line-height: 1;
+			letter-spacing: 0.03em;
+			/* Trim the line box to the capitals, so the name centres on the icon by its letters
+			   rather than by the font's ascender and descender space. */
+			text-box: trim-both cap alphabetic;
+			white-space: nowrap;
+		}
+
+		@container entry (max-width: 26rem) {
+			.en-logo {
+				--scale: 1;
+			}
+		}
+	}
+</style>

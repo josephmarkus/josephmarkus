@@ -1,7 +1,7 @@
 ---
 date: 2025-09-01
 title: SetSweat
-blurb: The gym app I use three times a week. Build routines or describe one for AI to write, tick off sets, compare against last time, and log meals by adjusting macros on the go.
+blurb: A web gym app designed to work offline. It helps you keep track of your workouts, get better at them, and track your food.
 visual:
   kind: image
   src: ../../assets/timeline/setsweat-logo.svg

@@ -2,10 +2,13 @@
 date: 2026-11-20
 datePrecision: day
 title: Introducing Gestalt
-blurb: A day at the Gestalt Centre on Gestalt theory and practice, where attention stays on the here and now. What you notice, feel and do in this moment matters more than why.
+blurb: I did a day course at the Gestalt Centre. In their words, it gives "an overview of Gestalt and its fundamental principles", and shows how Gestalt "can increase your self-awareness and improve the way you relate to others".
 visual:
   kind: image
   src: ../../assets/timeline/gestalt-certificate.jpg
   alt: Gestalt Centre statement of attendance for Joseph Markus, Introducing Gestalt Theory and Practice, Friday 20 November 2026, 6 hours.
   treatment: document
+links:
+  - label: About the course
+    href: https://gestaltcentre.org.uk/course/introducing-gestalt-theory-and-practice/
 ---

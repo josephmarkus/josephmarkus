@@ -1,7 +1,7 @@
 ---
 date: 2026-08-01
-title: Locker note
-blurb: I built a gym locker interaction for SetSweat, for times when you forget your locker ID. The code hides behind tiles that settle like a combination lock when you reveal it. Try it.
+title: Never forget your locker code
+blurb: Built for SetSweat, my web gym app. A pleasant little touch that never slows you down at the gym.
 visual:
   kind: demo
   demo: locker-note

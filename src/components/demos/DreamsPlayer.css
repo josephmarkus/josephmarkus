@@ -113,56 +113,67 @@
 		}
 	}
 
-	/* The next button breathes while the scene is still arriving. */
-	.dreams-player__button--next[aria-disabled] {
-		animation: dreams-wait 1.6s ease-in-out infinite alternate;
-	}
-
-	@keyframes dreams-wait {
-		to {
-			opacity: 0.45;
-		}
-	}
-
-	.dreams-player__dots {
+	/* One pill per slide: done ones are full, the current one fills for as long as its animation runs. */
+	.dreams-player__pills {
 		display: flex;
-		flex-wrap: wrap;
 		gap: 0.25rem;
 	}
 
-	.dreams-player__dot {
-		width: 1.5rem;
+	.dreams-player__pills > li {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.dreams-player__pill {
+		position: relative;
+		display: block;
+		width: 100%;
 		height: 1.5rem;
 		padding: 0;
 		border: 0;
 		background: none;
 		cursor: pointer;
 
-		/* A small visible dot inside a comfortable hit area. */
+		/* The track: thin and visible, inside a comfortable hit area. */
 		&::before {
 			content: "";
-			display: block;
-			width: 0.5rem;
-			height: 0.5rem;
-			margin: auto;
-			border-radius: 50%;
-			background: color-mix(in oklab, currentColor 35%, transparent);
-			transition:
-				background-color 0.2s ease,
-				scale 0.2s ease;
+			position: absolute;
+			inset: calc(50% - 3px) 0;
+			border-radius: 999px;
+			background: color-mix(in oklab, currentColor 25%, transparent);
+			transition: background-color 0.2s ease;
 		}
 
-		&:hover::before {
-			background: currentColor;
+		&[data-state="done"]::before {
+			background: color-mix(
+				in oklab,
+				var(--clr-accent, #e76ba3) 70%,
+				transparent
+			);
 		}
 
-		&[aria-current]::before {
-			background: var(--clr-accent, #e76ba3);
-			scale: 1.4;
+		&:hover:not(:disabled)::before {
+			background: color-mix(in oklab, currentColor 55%, transparent);
 		}
 
 		&:disabled {
 			cursor: default;
+		}
+	}
+
+	.dreams-player__fill {
+		position: absolute;
+		inset: calc(50% - 3px) 0;
+		border-radius: 999px;
+		background: var(--clr-accent, #e76ba3);
+		transform-origin: left;
+		animation: dreams-fill linear both;
+	}
+
+	/* transform, not `scale`: WebKit runs transform animations on the compositor. */
+	@keyframes dreams-fill {
+		from {
+			transform: scaleX(0);
 		}
 	}
 
@@ -214,7 +225,7 @@
 			color: var(--chrome-text);
 		}
 
-		& .dreams-player__dots {
+		& .dreams-player__pills {
 			color: var(--chrome-text);
 		}
 	}
