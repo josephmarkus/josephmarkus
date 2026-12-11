@@ -112,6 +112,10 @@
 		}
 	}
 
+	.dreams-player__scrolled {
+		display: block;
+	}
+
 	.dreams-player__tag {
 		font-weight: 600;
 		color: var(--clr-text, var(--chrome-text));

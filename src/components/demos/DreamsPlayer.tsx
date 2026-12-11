@@ -208,22 +208,30 @@ export default function DreamsPlayer({ mode }: Props) {
 		};
 	}, [overlay]);
 
-	// Each slide's script starts at the top of the subtitle box.
+	// Each slide's script starts at the top of the subtitle box: reset before paint, so the new
+	// text never shows at the old scroll position.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every slide change by design
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (subtitleRef.current) subtitleRef.current.scrollTop = 0;
 	}, [slide]);
 
-	// The outgoing slide's text stays a moment, fading out over the incoming one (a cross-fade).
+	// A cross-fade in place: the outgoing text stays exactly where the reader had scrolled it
+	// (offset by that scroll), fading out, while the incoming text fades in from its top.
 	const [subtitles, setSubtitles] = useState<{
 		current: number;
 		leaving: number | null;
+		scrolled: number;
 	}>({
 		current: slide,
 		leaving: null,
+		scrolled: 0,
 	});
 	if (subtitles.current !== slide)
-		setSubtitles({ current: slide, leaving: subtitles.current });
+		setSubtitles({
+			current: slide,
+			leaving: subtitles.current,
+			scrolled: subtitleRef.current?.scrollTop ?? 0,
+		});
 
 	const atStart = slide === 0;
 
@@ -284,8 +292,13 @@ export default function DreamsPlayer({ mode }: Props) {
 								setSubtitles((s) => ({ ...s, leaving: null }))
 							}
 						>
-							{subtitles.leaving === 0 && <SubtitlesTag />}
-							{SUBTITLES[subtitles.leaving]}
+							<span
+								className="dreams-player__scrolled"
+								style={{ translate: `0 ${-subtitles.scrolled}px` }}
+							>
+								{subtitles.leaving === 0 && <SubtitlesTag />}
+								{SUBTITLES[subtitles.leaving]}
+							</span>
 						</p>
 					)}
 					<p key={slide} className="dreams-player__line">
