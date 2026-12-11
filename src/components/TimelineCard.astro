@@ -1,0 +1,265 @@
+---
+import { Picture } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import DreamsPlayer from "./demos/DreamsPlayer";
+import LockerNoteDemo from "./demos/LockerNoteDemo";
+
+interface Props {
+	entry: CollectionEntry<"timeline">;
+}
+
+const { entry } = Astro.props;
+const { date, datePrecision, title, blurb, visual, links } = entry.data;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const month = `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+const formatted = datePrecision === "day" ? `${date.getUTCDate()} ${month}` : month;
+const iso = date.toISOString().slice(0, datePrecision === "day" ? 10 : 7);
+const headingId = `card-${entry.id}`;
+---
+
+<li class="entry">
+	<time class="entry__date" datetime={iso}>{formatted}</time>
+	<article class="card" aria-labelledby={headingId}>
+		<div class="card__visual" data-kind={visual.kind}>
+			{
+				visual.kind === "demo" && visual.demo === "dreams" && (
+					<DreamsPlayer client:visible mode="inline" />
+				)
+			}
+			{
+				visual.kind === "demo" && visual.demo === "locker-note" && (
+					<LockerNoteDemo client:visible />
+				)
+			}
+			{
+				visual.kind === "image" && visual.treatment === "logo" && (
+					<div class="card__logo" style={{ "--logo-bg": visual.background }}>
+						{visual.src.format === "svg" ? (
+							<img src={visual.src.src} alt={visual.alt} loading="lazy" decoding="async" />
+						) : (
+							<Picture
+								src={visual.src}
+								alt={visual.alt}
+								formats={["avif", "webp"]}
+								widths={[240, 480]}
+								sizes="240px"
+							/>
+						)}
+					</div>
+				)
+			}
+			{
+				visual.kind === "image" && visual.treatment === "document" && (
+					<div class="card__document">
+						<Picture
+							src={visual.src}
+							alt={visual.alt}
+							formats={["avif", "webp"]}
+							widths={[400, 700, 1000, 1400]}
+							sizes="(min-width: 48rem) 40rem, 90vw"
+						/>
+					</div>
+				)
+			}
+		</div>
+		<div class="card__body">
+			<h2 class="card__title" id={headingId}>{title}</h2>
+			<p class="card__blurb">{blurb}</p>
+			{
+				links.length > 0 && (
+					<ul class="card__links">
+						{links.map((link) => {
+							const external = link.href.startsWith("http");
+							return (
+								<li>
+									<a
+										class="card__link"
+										href={link.href}
+										{...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+									>
+										{link.label}
+										<span aria-hidden="true">{external ? "↗" : "→"}</span>
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				)
+			}
+		</div>
+	</article>
+</li>
+
+<style>
+	@layer components {
+		.entry {
+			container: entry / inline-size;
+			position: relative;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.75rem;
+			padding-inline-start: 2rem;
+
+			/* The marker on the spine. */
+			&::before {
+				content: "";
+				position: absolute;
+				left: calc(var(--spine-x) - 0.375rem);
+				top: 0.45rem;
+				width: 0.75rem;
+				height: 0.75rem;
+				border-radius: 50%;
+				background: var(--clr-accent);
+				box-shadow: 0 0 0 4px var(--clr-bg), 0 0 12px color-mix(in oklab, var(--clr-accent) 70%, transparent);
+			}
+		}
+
+		.entry__date {
+			font-size: var(--fs-sm);
+			font-weight: var(--fw-semibold);
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var(--clr-muted);
+		}
+
+		.card {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			overflow: clip;
+			border: 1px solid var(--clr-line);
+			border-radius: var(--radius-card);
+			background: var(--clr-surface-glass);
+			backdrop-filter: blur(6px);
+			box-shadow: var(--shadow);
+		}
+
+		.card__visual {
+			padding: 0.75rem 0.75rem 0;
+		}
+
+		.card__body {
+			display: grid;
+			gap: 0.5rem;
+			padding: 1rem 1.25rem 1.25rem;
+		}
+
+		.card__title {
+			font-size: var(--fs-title);
+		}
+
+		.card__blurb {
+			max-width: 60ch;
+		}
+
+		.card__links {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			margin-top: 0.25rem;
+		}
+
+		.card__link {
+			display: inline-flex;
+			gap: 0.35rem;
+			padding: 0.3rem 0.8rem;
+			border-radius: var(--radius-pill);
+			background: var(--clr-pill-bg);
+			color: var(--clr-pill-text);
+			font-size: var(--fs-sm);
+			font-weight: var(--fw-medium);
+			text-decoration: none;
+
+			&:hover {
+				background: var(--clr-accent);
+				color: #1e1a17;
+			}
+		}
+
+		.card__logo {
+			display: grid;
+			place-items: center;
+			aspect-ratio: 2 / 1;
+			padding: 1.5rem;
+			border-radius: var(--radius-visual);
+			background: var(--logo-bg, var(--clr-visual-bg));
+
+			& :is(img, picture) {
+				width: auto;
+				max-width: min(14rem, 60%);
+				max-height: 8rem;
+				height: auto;
+				object-fit: contain;
+			}
+
+			& img {
+				max-height: 8rem;
+			}
+		}
+
+		/* Certificates: the paper, slightly tilted, on a dark ground; straightens on hover. */
+		.card__document {
+			display: grid;
+			place-items: center;
+			aspect-ratio: 16 / 10;
+			padding: clamp(1rem, 4cqi, 2rem);
+			overflow: hidden;
+			border-radius: var(--radius-visual);
+			background:
+				radial-gradient(circle at 50% 30%, oklch(50% 0.05 60 / 0.35), transparent 70%),
+				light-dark(#2b1e15, #151210);
+
+			& :is(img, picture) {
+				max-height: 100%;
+				width: auto;
+				height: auto;
+				max-width: 80%;
+				object-fit: contain;
+			}
+
+			& img {
+				max-height: 22rem;
+				border-radius: 2px;
+				box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+				rotate: -2deg;
+				transition: rotate 0.5s var(--ease-out), scale 0.5s var(--ease-out);
+			}
+
+			&:hover img {
+				rotate: 0deg;
+				scale: 1.03;
+			}
+		}
+
+		/* Wide cards: text beside the logo/document; demos stay full width. */
+		@container entry (min-width: 42rem) {
+			.card:has(.card__visual[data-kind="image"]) {
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				align-items: center;
+
+				& .card__visual {
+					padding: 0.75rem;
+				}
+			}
+		}
+
+		/* Cards settle into place as they scroll in. */
+		@supports (animation-timeline: view()) {
+			@media (prefers-reduced-motion: no-preference) {
+				.card {
+					animation: card-in linear both;
+					animation-timeline: view();
+					animation-range: entry 0% entry 60%;
+				}
+
+				@keyframes card-in {
+					from {
+						opacity: 0;
+						translate: 0 2rem;
+						scale: 0.97;
+					}
+				}
+			}
+		}
+	}
+</style>

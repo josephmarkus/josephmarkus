@@ -1,0 +1,23 @@
+---
+import DreamsPlayer from "../components/demos/DreamsPlayer";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title="Dreams and the Psychodynamic · Joseph Markus"
+	description="How Freud and Jung read dreams, told through a moonlit desert scene drawn in canvas and CSS. Use the arrow keys or the controls to step through it."
+	sky={false}
+>
+	<main class="dreams-page">
+		<h1 class="visually-hidden">Dreams and the Psychodynamic</h1>
+		<DreamsPlayer client:load mode="page" />
+	</main>
+</Base>
+
+<style>
+	.dreams-page {
+		position: fixed;
+		inset: 0;
+		background: #090814;
+	}
+</style>

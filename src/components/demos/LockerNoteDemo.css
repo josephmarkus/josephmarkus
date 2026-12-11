@@ -1,0 +1,40 @@
+@layer components {
+	.locker-demo {
+		display: grid;
+		align-content: center;
+		gap: 0.75rem;
+		min-height: 13rem;
+		padding: clamp(1.25rem, 5cqi, 2.5rem);
+		border-radius: var(--radius-visual);
+		background:
+			radial-gradient(
+				circle at 20% 0%,
+				oklch(45% 0.08 350 / 0.35),
+				transparent 60%
+			),
+			light-dark(#2b1e15, #151210);
+
+		/* The package's theme hooks, set to the site palette. */
+		& .locker-note {
+			--locker-note-surface: light-dark(#3a291d, #1e1a17);
+			--locker-note-border: var(--clr-line);
+			--locker-note-focus: var(--clr-accent);
+			--locker-note-text: var(--clr-text);
+			--locker-note-muted: var(--clr-muted);
+			--locker-note-tile: light-dark(#4e3524, #2f2924);
+			--locker-note-mask: var(--clr-accent);
+			--locker-note-scramble: var(--clr-accent);
+			--locker-note-hover: light-dark(#4e3524, #2f2924);
+		}
+	}
+
+	.locker-demo__label {
+		font-size: var(--fs-sm);
+		font-weight: var(--fw-semibold);
+		color: var(--clr-text);
+	}
+
+	.locker-demo__hint {
+		font-size: var(--fs-sm);
+	}
+}

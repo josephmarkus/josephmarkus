@@ -1,0 +1,45 @@
+---
+import "../styles/global.css";
+import StarField from "../components/StarField.astro";
+
+interface Props {
+	title: string;
+	description: string;
+	/** Pages like /dreams draw their own full-screen scene and skip the sky. */
+	sky?: boolean;
+}
+
+const { title, description, sky = true } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<!-- Cascade layer order, declared before any stylesheet so bundling order can't change it. -->
+		<style is:inline>@layer reset, tokens, locker-note, base, components, utilities;</style>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		<meta name="theme-color" content="#1e1a17" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap"
+		/>
+		<slot name="head" />
+	</head>
+	<body>
+		{sky && <StarField />}
+		<slot />
+	</body>
+</html>

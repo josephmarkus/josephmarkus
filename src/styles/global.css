@@ -1,0 +1,188 @@
+/*
+ * Global styles. Tokens come from the previous single-page site (see docs/DESIGN.md).
+ * Layer order: reset → tokens → packages → base → components → utilities.
+ */
+/* Package layers sit below the site's, so the site can theme them. */
+@layer reset, tokens, locker-note, base, components, utilities;
+
+@layer reset {
+	*,
+	*::before,
+	*::after {
+		box-sizing: border-box;
+	}
+
+	html {
+		-webkit-text-size-adjust: none;
+		text-size-adjust: none;
+		interpolate-size: allow-keywords;
+	}
+
+	body,
+	h1,
+	h2,
+	h3,
+	p,
+	figure,
+	ol,
+	ul {
+		margin: 0;
+	}
+
+	ol,
+	ul {
+		padding: 0;
+		list-style: none;
+	}
+
+	img,
+	picture,
+	svg,
+	canvas {
+		display: block;
+		max-width: 100%;
+	}
+
+	button {
+		font: inherit;
+		color: inherit;
+	}
+}
+
+@layer tokens {
+	:root {
+		color-scheme: light dark;
+
+		--layout-max-width: 46rem;
+		--pad: clamp(1rem, 3vw, 2rem);
+
+		--ff-serif: "Instrument Serif", ui-serif, Georgia, serif;
+		--ff-sans: "Inter", system-ui, sans-serif;
+		--fw-normal: 400;
+		--fw-medium: 500;
+		--fw-semibold: 600;
+
+		--fs-sm: 0.875rem;
+		--fs-base: clamp(1rem, 0.9rem + 0.3vw, 1.125rem);
+		--fs-title: clamp(1.6rem, 1.3rem + 1vw, 2rem);
+		--fs-hero: clamp(2.6rem, 2rem + 3vw, 4rem);
+		--lh-base: 1.6;
+
+		/* light-dark(): the "light" scheme is the warm brown of the old site, dark is near-black. */
+		--clr-bg: light-dark(#4e3524, #1e1a17);
+		--clr-sky-haze: light-dark(
+			oklch(52% 0.06 40 / 0.9),
+			oklch(34% 0.05 300 / 0.55)
+		);
+		--clr-text: light-dark(#f7f3ee, #f5f0eb);
+		--clr-muted: light-dark(#d4c8be, #b8afa6);
+		--clr-line: light-dark(#6b4f3a, #3a342f);
+		--clr-accent: #e76ba3;
+		--clr-accent-hover: #d45993;
+		--clr-pill-bg: light-dark(#6b4f3a, #2f2924);
+		--clr-pill-text: light-dark(#e8ddd3, #c9c0b7);
+		--clr-surface: light-dark(
+			color-mix(in oklab, #4e3524 82%, black),
+			color-mix(in oklab, #1e1a17 70%, #3a342f)
+		);
+		--clr-surface-glass: color-mix(
+			in oklab,
+			var(--clr-surface) 78%,
+			transparent
+		);
+		--clr-visual-bg: light-dark(#f7f3ee, #f5f0eb);
+
+		--radius-card: 1.25rem;
+		--radius-visual: 0.875rem;
+		--radius-pill: 999px;
+		--shadow: 0 10px 30px rgb(0 0 0 / 0.3);
+
+		--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	}
+}
+
+@layer base {
+	html {
+		background: var(--clr-bg);
+		scrollbar-color: var(--clr-line) var(--clr-bg);
+	}
+
+	body {
+		min-height: 100dvh;
+		color: var(--clr-text);
+		font-family: var(--ff-sans);
+		font-size: var(--fs-base);
+		line-height: var(--lh-base);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-family: var(--ff-serif);
+		font-weight: var(--fw-normal);
+		line-height: 1.1;
+		text-wrap: balance;
+	}
+
+	p {
+		color: var(--clr-muted);
+		text-wrap: pretty;
+	}
+
+	a {
+		color: var(--clr-accent);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+		transition: color 0.2s ease;
+
+		&:hover {
+			color: var(--clr-accent-hover);
+		}
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--clr-accent);
+		outline-offset: 3px;
+		border-radius: 4px;
+	}
+
+	::selection {
+		background: var(--clr-accent);
+		color: #1e1a17;
+	}
+}
+
+@layer utilities {
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		border: 0;
+	}
+}
+
+/* Cross-document view transitions between / and /dreams. */
+@view-transition {
+	navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	@view-transition {
+		navigation: none;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
+}

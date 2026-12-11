@@ -1,11 +1,36 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-	"files": {
-		"includes": ["**", "!legacy", "!dist", "!.astro", "!**/*.astro"]
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
 	},
-	"formatter": { "enabled": true, "indentStyle": "tab" },
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"files": {
+		"includes": [
+			"**",
+			"!legacy",
+			"!dist",
+			"!.astro",
+			"!**/*.astro",
+			"!.claude",
+			"!packages/dreams-scene/src/engine.js",
+			"!packages/dreams-scene/src/markup.js",
+			"!packages/dreams-scene/src/scene.css",
+			"!**/*.md",
+			"!**/*.svg"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
 	"linter": {
 		"enabled": true,
 		"rules": {
@@ -13,8 +38,32 @@
 			"correctness": {
 				"noUnusedVariables": "error",
 				"noUnusedImports": "error"
+			},
+			"style": {
+				"noDescendingSpecificity": "off"
 			}
 		}
 	},
-	"javascript": { "formatter": { "quoteStyle": "double" } }
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"css": {
+		"parser": {
+			"cssModules": false
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["src/styles/global.css"],
+			"linter": {
+				"rules": {
+					"complexity": {
+						"noImportantStyles": "off"
+					}
+				}
+			}
+		}
+	]
 }

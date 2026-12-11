@@ -1,0 +1,284 @@
+import type { DreamsScene } from "@josephmarkus/dreams-scene";
+import "@josephmarkus/dreams-scene/scene.css";
+import { SUBTITLES } from "@josephmarkus/dreams-scene/subtitles";
+import { useCallback, useEffect, useRef, useState } from "react";
+import "./DreamsPlayer.css";
+
+type Props = {
+	/** "inline": a card on the timeline. "page": the standalone /dreams route. */
+	mode: "inline" | "page";
+};
+
+const TOTAL = SUBTITLES.length;
+const IDLE_MS = 3000;
+
+/** Slides are shown and linked 1-based ("Slide 9 / 18", /dreams#9); the engine counts from 0. */
+const fromHash = (hash: string) => {
+	const n = Number.parseInt(hash.replace("#", ""), 10);
+	return Number.isFinite(n) ? Math.min(TOTAL - 1, Math.max(0, n - 1)) : 0;
+};
+
+export default function DreamsPlayer({ mode }: Props) {
+	const playerRef = useRef<HTMLDivElement>(null);
+	const stageRef = useRef<HTMLDivElement>(null);
+	const sceneRef = useRef<DreamsScene | null>(null);
+	const mountRef = useRef<
+		typeof import("@josephmarkus/dreams-scene").mount | null
+	>(null);
+	const backRef = useRef(() => {});
+	const [slide, setSlide] = useState(0);
+	const [ready, setReady] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [fullscreen, setFullscreen] = useState(false);
+	const [canFullscreen, setCanFullscreen] = useState(true);
+	const [idle, setIdle] = useState(false);
+	const overlay = mode === "page" || fullscreen;
+
+	const show = useCallback(
+		(n: number) => {
+			setSlide(n);
+			if (mode === "page")
+				history.replaceState(null, "", n > 0 ? `#${n + 1}` : location.pathname);
+		},
+		[mode],
+	);
+
+	// Going back, or skipping more than one press ahead, rebuilds the scene and lays the target
+	// slide down instantly: the engine only animates forwards, one press at a time.
+	const rebuild = useCallback(
+		(n: number) => {
+			const mount = mountRef.current;
+			const root = stageRef.current;
+			if (!mount || !root) return;
+			sceneRef.current?.destroy();
+			const scene = mount(root, {
+				keyboard: mode === "page",
+				onSlide: show,
+				onBack: () => backRef.current(),
+			});
+			sceneRef.current = scene;
+			scene.jumpTo(n);
+			show(n);
+		},
+		[mode, show],
+	);
+
+	const next = () => {
+		sceneRef.current?.next();
+	};
+
+	const back = () => {
+		const current = sceneRef.current?.slide ?? 0;
+		if (current > 0) rebuild(current - 1);
+	};
+	// The engine's ← key calls back through this, so it never holds a stale `rebuild`.
+	backRef.current = back;
+
+	const goTo = (n: number) => {
+		if (n === slide) return;
+		if (n === slide + 1) next();
+		else rebuild(n);
+	};
+
+	// Mount the engine (loaded on demand: it's most of this island's weight).
+	useEffect(() => {
+		let cancelled = false;
+		import("@josephmarkus/dreams-scene").then(({ mount }) => {
+			if (cancelled) return;
+			mountRef.current = mount;
+			rebuild(mode === "page" ? fromHash(location.hash) : 0);
+			setReady(true);
+		});
+		return () => {
+			cancelled = true;
+			sceneRef.current?.destroy();
+			sceneRef.current = null;
+		};
+	}, [mode, rebuild]);
+
+	// The next button waits while a scene is still arriving.
+	useEffect(() => {
+		const id = setInterval(
+			() => setBusy((sceneRef.current?.busyFor() ?? 0) > 0),
+			250,
+		);
+		return () => clearInterval(id);
+	}, []);
+
+	// Inline, stop painting the canvases while the card is off-screen.
+	useEffect(() => {
+		if (mode !== "inline" || !playerRef.current) return;
+		const io = new IntersectionObserver(([entry]) => {
+			sceneRef.current?.setPaused(
+				!entry.isIntersecting && !document.fullscreenElement,
+			);
+		});
+		io.observe(playerRef.current);
+		return () => io.disconnect();
+	}, [mode]);
+
+	// Fullscreen: element fullscreen where the browser has it (not iPhone Safari).
+	useEffect(() => {
+		setCanFullscreen(
+			Boolean(
+				document.fullscreenEnabled && playerRef.current?.requestFullscreen,
+			),
+		);
+		const onChange = () =>
+			setFullscreen(document.fullscreenElement === playerRef.current);
+		document.addEventListener("fullscreenchange", onChange);
+		return () => document.removeEventListener("fullscreenchange", onChange);
+	}, []);
+
+	const toggleFullscreen = () => {
+		if (document.fullscreenElement) document.exitFullscreen();
+		else playerRef.current?.requestFullscreen();
+	};
+
+	// Arrow keys while fullscreen inline (the page mode has the engine's own listener).
+	useEffect(() => {
+		if (!fullscreen || mode === "page") return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.code === "ArrowRight") sceneRef.current?.next();
+			else if (e.code === "ArrowLeft") back();
+		};
+		addEventListener("keydown", onKey);
+		return () => removeEventListener("keydown", onKey);
+	});
+
+	// Over the scene, the controls fade out when nothing has happened for a few seconds.
+	useEffect(() => {
+		if (!overlay) {
+			setIdle(false);
+			return;
+		}
+		let id = setTimeout(() => setIdle(true), IDLE_MS);
+		const wake = () => {
+			setIdle(false);
+			clearTimeout(id);
+			id = setTimeout(() => setIdle(true), IDLE_MS);
+		};
+		const events = [
+			"pointermove",
+			"pointerdown",
+			"keydown",
+			"touchstart",
+		] as const;
+		for (const e of events) addEventListener(e, wake, { passive: true });
+		return () => {
+			clearTimeout(id);
+			for (const e of events) removeEventListener(e, wake);
+		};
+	}, [overlay]);
+
+	const atStart = slide === 0;
+	const atEnd = slide === TOTAL - 1;
+
+	return (
+		<div
+			ref={playerRef}
+			className="dreams-player"
+			data-mode={mode}
+			data-overlay={overlay || undefined}
+			data-idle={idle || undefined}
+		>
+			<div className="dreams-player__screen">
+				<div ref={stageRef} className="dreams-player__stage" />
+				{!ready && <p className="dreams-player__loading">Loading the night…</p>}
+			</div>
+
+			<div className="dreams-player__chrome">
+				<p className="dreams-player__subtitle" aria-live="polite">
+					{SUBTITLES[slide]}
+				</p>
+
+				<div className="dreams-player__controls">
+					<button
+						type="button"
+						className="dreams-player__button"
+						onClick={back}
+						disabled={atStart || !ready}
+						aria-label="Previous slide"
+					>
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="m15 18-6-6 6-6" />
+						</svg>
+					</button>
+
+					<p className="dreams-player__counter">
+						Slide {slide + 1} / {TOTAL}
+					</p>
+
+					<button
+						type="button"
+						className="dreams-player__button dreams-player__button--next"
+						onClick={next}
+						disabled={atEnd || !ready}
+						aria-disabled={busy || undefined}
+						aria-label={atStart ? "Start" : "Next slide"}
+						title={busy ? "Wait for the scene to arrive" : undefined}
+					>
+						{atStart && <span>Start</span>}
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="m9 18 6-6-6-6" />
+						</svg>
+					</button>
+
+					<span className="dreams-player__spacer" />
+
+					{mode === "inline" &&
+						(canFullscreen ? (
+							<button
+								type="button"
+								className="dreams-player__button"
+								onClick={toggleFullscreen}
+								aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									{fullscreen ? (
+										<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+									) : (
+										<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+									)}
+								</svg>
+							</button>
+						) : (
+							<a
+								className="dreams-player__button"
+								href={`/dreams#${slide + 1}`}
+							>
+								<span className="visually-hidden">Open full screen</span>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+								</svg>
+							</a>
+						))}
+					{mode === "page" && (
+						<a className="dreams-player__button" href="/">
+							<span className="visually-hidden">Back to Joseph Markus</span>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M18 6 6 18M6 6l12 12" />
+							</svg>
+						</a>
+					)}
+				</div>
+
+				<ol className="dreams-player__dots">
+					{SUBTITLES.map((_, n) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: slides are positional
+						<li key={n}>
+							<button
+								type="button"
+								className="dreams-player__dot"
+								aria-label={`Slide ${n + 1}`}
+								aria-current={n === slide ? "step" : undefined}
+								onClick={() => goTo(n)}
+								disabled={!ready}
+							/>
+						</li>
+					))}
+				</ol>
+			</div>
+		</div>
+	);
+}
