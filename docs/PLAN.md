@@ -17,7 +17,7 @@ Each section below is self-contained: pick one up, build it, preview locally, co
 | 3 | Styling | Hand-written modern CSS: nesting, `@layer`, `@property`, container queries, `light-dark()`, `oklch()`, scroll-driven animations, view transitions, `random()`. No Tailwind. |
 | 4 | Gym locker | `packages/locker-note/`: npm workspace package, React peer dep only, plain CSS, inline SVG icons, tests ported. SetSweat keeps its own copy for now. |
 | 5 | Dreams engine | Stays vanilla JS (`// @ts-check` + JSDoc), wrapped behind a `mount()` API in `packages/dreams-scene/`. Not ported to React. |
-| 6 | Dreams slides | One slide = one beat (key press): 19 slides (initial state + 18 presses). Counter "Slide 9 / 19 · The masked stranger". |
+| 6 | Dreams slides | One slide = one beat (key press): 19 slides (initial state + 18 presses). Counter "Slide 9 / 19" only, no scene title. |
 | 7 | Dreams subtitles | Hand-written, one per beat, stored as data next to the engine. `SCRIPT.md` / `practice.html` are never published. |
 | 8 | Timeline order | Newest first, dated by start month. |
 | 9 | Homepage | Minimal hero (photo, name, LinkedIn, email) + timeline. About, What drives me, Connect sections removed. |
@@ -105,12 +105,12 @@ Hero portrait: `~/Downloads/IMG_6129.heic` (3088×2316), square crop around the 
 - Convert to an ES module with `// @ts-check` + JSDoc; scope element lookups to the stage element passed in (no global IDs).
 - API: `mount(stageEl, { keyboard?: boolean }) → { next(), prev(), goTo(n), beatCount, beat, on('beat', fn), destroy() }`. Global key listener only when `keyboard: true`.
 - `prev()` / `goTo(n)` may need the engine to rebuild state up to beat `n`; investigate `BEATS` / `nextBeat` and choose the simplest correct approach (e.g. replay from 0 with transitions disabled).
-- `subtitles.ts`: 19 hand-written subtitles + scene titles (drafted from `SCRIPT.md`, for Joseph to edit).
+- `subtitles.ts`: 19 hand-written subtitles (drafted from `SCRIPT.md`, for Joseph to edit).
 - **Done when:** a test page can step forwards/backwards and jump to any beat without visual glitches; `destroy()` cleans up listeners, timers and RAF loops.
 
 ### 7. Dreams player and `/dreams`
 
-- React island `DreamsPlayer`: renders the stage, mounts the engine, clickable controls (◀ ▶ buttons, one dot per slide to jump, "Slide n / 19 · Scene title", fullscreen toggle) and subtitle text.
+- React island `DreamsPlayer`: renders the stage, mounts the engine, clickable controls (◀ ▶ buttons, one dot per slide to jump, "Slide n / 19" counter, fullscreen toggle) and subtitle text.
 - Two layouts for the same controls, switched by the player's state (`:fullscreen` / a `data-mode` attribute), not duplicated markup:
   - **Inline (card):** controls and subtitle sit underneath the stage.
   - **Fullscreen and `/dreams`:** controls and subtitle are overlaid inside the animation, docked to the bottom of the stage over a subtle gradient scrim; auto-hide after ~3 s of inactivity, reappear on pointer move, tap or key press; stay visible while focused or hovered. Exit-fullscreen button in the overlay.
