@@ -47,6 +47,11 @@
 		font: inherit;
 		color: inherit;
 	}
+
+	/* A <picture> set to display: contents would otherwise turn its <source>s into layout boxes. */
+	source {
+		display: none;
+	}
 }
 
 @layer tokens {
@@ -141,7 +146,8 @@
 		}
 	}
 
-	:focus-visible {
+	/* Not on a field that draws its own focus state (the locker note's editor sets outline: none). */
+	:focus-visible:not(textarea, input) {
 		outline: 2px solid var(--clr-accent);
 		outline-offset: 3px;
 		border-radius: 4px;

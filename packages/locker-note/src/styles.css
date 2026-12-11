@@ -4,7 +4,7 @@
  *
  *   --locker-note-surface        field background
  *   --locker-note-border         1px edge around the field
- *   --locker-note-focus          edge colour while focus is inside
+ *   --locker-note-focus          focus ring on the buttons, and the caret
  *   --locker-note-text           shown characters
  *   --locker-note-muted          placeholder and the eye icon
  *   --locker-note-tile           background of a shown tile
@@ -52,6 +52,25 @@
 		}
 	}
 
+	/*
+	 * The field's own controls start from nothing, so the tap target (a <button>) and the editor (a
+	 * <textarea>) measure exactly like the tiles they swap with. Browser default padding on the button
+	 * made the field 12px wider at rest than while editing, so it jumped on focus.
+	 */
+	.locker-note :where(button, textarea) {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
+		line-height: inherit;
+		letter-spacing: inherit;
+		text-align: inherit;
+		appearance: none;
+		border-radius: 0;
+	}
+
 	/* A note of a few characters reads as a keypad code, so it gets bigger tiles. */
 	.locker-note--large {
 		--locker-scale: 1.5;
@@ -87,11 +106,6 @@
 		max-width: 100%;
 		padding: 1px;
 		background: var(--locker-note-border);
-		transition: background-color 0.15s ease;
-
-		&:focus-within {
-			background: var(--locker-note-focus);
-		}
 	}
 
 	.locker-note__shell--empty {

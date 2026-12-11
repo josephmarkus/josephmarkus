@@ -2,7 +2,7 @@
 date: 2026-11-20
 datePrecision: day
 title: Introducing Gestalt
-blurb: I did a day course at the Gestalt Centre. In their words, it gives "an overview of Gestalt and its fundamental principles", and shows how Gestalt "can increase your self-awareness and improve the way you relate to others".
+blurb: "I did a day course at the Gestalt Centre. Gestalt is a psychotherapy modality built on a seemingly simple idea: staying in the present, the here and now. The day covered its fundamental principles, and how it can increase self-awareness and improve the way you relate to others."
 visual:
   kind: image
   src: ../../assets/timeline/gestalt-certificate.jpg

@@ -1234,7 +1234,7 @@ export function mount(root, options = {}) {
     ctx.fillStyle = hd; ctx.beginPath(); ctx.ellipse(-.105 * h, -.885 * h, .056 * h, .066 * h, -.2, 0, 7); ctx.fill();
     ctx.restore();
   }
-  let busy = false, stage2 = 0;   // 0 = ready for "missed", 1 = ready for "caught", 2 = done
+  let busy = false, stage2 = 0, trainUntil = 0;   // trainUntil: when the current or scheduled run ends   // 0 = ready for "missed", 1 = ready for "caught", 2 = done
   const easeOut = u => 1 - Math.pow(1 - u, 3), easeIn = u => u * u * u;
   const arrive = u => 1 - Math.pow(1 - u, 2);   // the train glides in at a gentler speed and brakes smoothly to its stop
   function run(caught) {
@@ -1256,6 +1256,7 @@ export function mount(root, options = {}) {
              [4600, u => { T.x = stopX + (endX - stopX) * easeIn(u); }]];
     }
     let k = 0, t0 = performance.now();
+    trainUntil = t0 + (reduce ? 0 : seq.reduce((n, [d]) => n + d, 0));
     const step = now => {
       const [dur, fn] = seq[k], u = Math.min(1, (now - t0) / (reduce ? 1 : dur));
       fn(u);
@@ -1403,7 +1404,7 @@ export function mount(root, options = {}) {
   }
   function measureTrain() { const keep = ctx; ctx = scratch.x; drawTrainScene(); ctx = keep; }
   const scratch = { c: makeCanvas() }; scratch.c.width = scratch.c.height = 4; scratch.x = scratch.c.getContext('2d');
-  function resetTrain() { T.x = null; T.wait = 0; T.runX = RUNNER_X; T.runA = 1; T.rider = 0; busy = false; }
+  function resetTrain() { T.x = null; T.wait = 0; T.runX = RUNNER_X; T.runA = 1; T.rider = 0; busy = false; trainUntil = 0; }
   let trainJungDone = false;
 
   const BEATS = [
@@ -1439,7 +1440,7 @@ export function mount(root, options = {}) {
       enter(back) {
         resetTrain();
         if (back) { T.runX = null; T.runA = 0; trainJungDone = true; return; }   // coming back from the finale: stay on Jung's ending (empty platform)
-        trainJungDone = false; setTimeout(() => { if (SLOTS[cur].beat === 9 && !busy) run(false); }, 4800 + 3000 + 300);   // once the platform has fully blurred in and settled, so the train arrives sharp
+        trainJungDone = false; trainUntil = performance.now() + 4800 + 3000 + 300 + 4800 + 3000 + 4600; setTimeout(() => { if (SLOTS[cur].beat === 9 && !busy) run(false); }, 4800 + 3000 + 300);   // once the platform has fully blurred in and settled, so the train arrives sharp
       },
       step() { if (busy) return true; if (!trainJungDone) { trainJungDone = true; run(true); return true; } return false; } },
     // finale: the land sinks away, nearest first, leaving only the sky, the moon and the stars
@@ -1538,7 +1539,7 @@ export function mount(root, options = {}) {
 
   // ================= NAVIGATION =================
   let cur = 0, beat = -1, started = false, busyNav = false;
-  let navUntil = 0;                       // presses before this time are ignored, so animations always finish
+  let navUntil = 0, settleUntil = 0;   // settleUntil: animation still running that doesn't hold navigation                       // presses before this time are ignored, so animations always finish
   const locked = () => performance.now() < navUntil;
   const lockFor = ms => { navUntil = Math.max(navUntil, performance.now() + (reduce ? 300 : ms)); };
   const lids = $('lids');
@@ -1605,7 +1606,7 @@ export function mount(root, options = {}) {
     if (locked()) return;
     if (!started) { startIntro(); lockFor(13500); return; }   // let the night finish layering in (road included)
     const b = BEATS[beat];
-    if (b && b.step && b.step()) { lockFor(b.name === 'mask' ? 3300 : 400); cue(beat, b.name === 'mask' ? maskSteps : b.name === 'clock' ? clockSteps : +trainJungDone); return; }
+    if (b && b.step && b.step()) { lockFor(b.name === 'mask' ? 3300 : 400); if (b.name === 'clock') settleUntil = performance.now() + (reduce ? 0 : 1600); cue(beat, b.name === 'mask' ? maskSteps : b.name === 'clock' ? clockSteps : +trainJungDone); return; }
     goTo(beat + 1);
   }
   function prevBeat() {
@@ -1697,7 +1698,7 @@ export function mount(root, options = {}) {
       s.els.forEach(e => e.classList.add('on'));
       cur = 1 - cur;
     }
-    navUntil = 0;
+    navUntil = 0; settleUntil = 0;
     jumping = false;
     slide = n;
     void stage.offsetWidth;
@@ -1709,7 +1710,12 @@ export function mount(root, options = {}) {
     /** Plays the next press, as the right arrow key does. False while an animation still has to finish. */
     next() { if (locked() || busyNav || slide >= SLIDES.length - 1) return false; nextBeat(); return true; },
     /** Milliseconds until the scene will accept the next press. */
-    busyFor() { return busyNav ? 500 : Math.max(0, navUntil - performance.now()); },
+    // how long the current slide's animation still runs: the navigation lock (which already spans the
+    // eyes-closed swap), the train's run while it is on stage, and the clock's hands easing to speed
+    busyFor() {
+      const onTrain = beat === 9 ? trainUntil : 0;
+      return Math.max(0, Math.max(navUntil, onTrain, settleUntil) - performance.now());
+    },
     jumpTo,
     setPaused(p) {
       if (p === paused) return;

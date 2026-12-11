@@ -161,19 +161,33 @@
 		}
 	}
 
+	/*
+	 * The fill is a full-size rounded bar sliding in from the left through a track-shaped clip, so its
+	 * shape never changes as it grows (scaleX squashed the rounded ends). The bar takes its duration
+	 * from the inline style on the clip.
+	 */
 	.dreams-player__fill {
 		position: absolute;
 		inset: calc(50% - 3px) 0;
+		overflow: hidden;
 		border-radius: 999px;
-		background: var(--clr-accent, #e76ba3);
-		transform-origin: left;
-		animation: dreams-fill linear both;
+		animation-duration: 0s;
+
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: var(--clr-accent, #e76ba3);
+			animation: dreams-fill linear both;
+			animation-duration: inherit;
+		}
 	}
 
-	/* transform, not `scale`: WebKit runs transform animations on the compositor. */
+	/* transform, not `translate`: WebKit runs transform animations on the compositor. */
 	@keyframes dreams-fill {
 		from {
-			transform: scaleX(0);
+			transform: translateX(-100%);
 		}
 	}
 
