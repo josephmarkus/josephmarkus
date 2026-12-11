@@ -70,6 +70,11 @@
 		}
 	}
 
+	.dreams-player__tag {
+		font-weight: 600;
+		color: var(--clr-text, var(--chrome-text));
+	}
+
 	@keyframes dreams-line-in {
 		from {
 			opacity: 0;

@@ -284,10 +284,12 @@ export default function DreamsPlayer({ mode }: Props) {
 								setSubtitles((s) => ({ ...s, leaving: null }))
 							}
 						>
+							{subtitles.leaving === 0 && <SubtitlesTag />}
 							{SUBTITLES[subtitles.leaving]}
 						</p>
 					)}
 					<p key={slide} className="dreams-player__line">
+						{slide === 0 && <SubtitlesTag />}
 						{SUBTITLES[slide]}
 					</p>
 				</div>
@@ -412,4 +414,9 @@ export default function DreamsPlayer({ mode }: Props) {
 			</div>
 		</div>
 	);
+}
+
+/** Before the start, says what the text under the scene is: the talk's own words, slide by slide. */
+function SubtitlesTag() {
+	return <span className="dreams-player__tag">Subtitles: </span>;
 }
