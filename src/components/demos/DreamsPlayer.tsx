@@ -225,6 +225,7 @@ export default function DreamsPlayer({ mode }: Props) {
 	// start). Its height goes between "fits the text" and a fixed size, which CSS can't animate in
 	// every browser, so the change is played with the Web Animations API from the last height seen.
 	const subtitleHeight = useRef(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the talk starts or returns to the start
 	useLayoutEffect(() => {
 		const el = subtitleRef.current;
 		if (!el) return;
