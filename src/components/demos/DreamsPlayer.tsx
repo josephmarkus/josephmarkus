@@ -16,7 +16,6 @@ type Props = {
 };
 
 const TOTAL = SUBTITLES.length;
-const IDLE_MS = 3000;
 
 /** Slides are shown and linked 1-based ("Slide 9 / 18", /dreams#9); the engine counts from 0. */
 const fromHash = (hash: string) => {
@@ -53,7 +52,7 @@ export default function DreamsPlayer({ mode }: Props) {
 	const [busy, setBusy] = useState(false);
 	const [fullscreen, setFullscreen] = useState(false);
 	const [canFullscreen, setCanFullscreen] = useState(true);
-	const [idle, setIdle] = useState(false);
+	const [hidden, setHidden] = useState(false);
 	const overlay = mode === "page" || fullscreen;
 
 	// Next is disabled exactly while the slide animates: until the engine's lock runs out, checked
@@ -184,36 +183,67 @@ export default function DreamsPlayer({ mode }: Props) {
 		return () => removeEventListener("keydown", onKey);
 	});
 
-	// Over the scene, the controls fade out when nothing has happened for a few seconds.
+	// Over the scene, the controls stay put until the viewer hides them with their own button;
+	// then a tap, click or key anywhere brings them back.
+	const hideControls = () => {
+		if (document.activeElement instanceof HTMLElement)
+			document.activeElement.blur();
+		setHidden(true);
+	};
 	useEffect(() => {
-		if (!overlay) {
-			setIdle(false);
-			return;
-		}
-		let id = setTimeout(() => setIdle(true), IDLE_MS);
-		const wake = () => {
-			setIdle(false);
-			clearTimeout(id);
-			id = setTimeout(() => setIdle(true), IDLE_MS);
-		};
-		const events = [
-			"pointermove",
-			"pointerdown",
-			"keydown",
-			"touchstart",
-		] as const;
-		for (const e of events) addEventListener(e, wake, { passive: true });
+		if (!overlay) setHidden(false);
+	}, [overlay]);
+	useEffect(() => {
+		if (!hidden) return;
+		const show = () => setHidden(false);
+		// Added after this click has finished, so the press on Hide doesn't undo itself.
+		const id = setTimeout(() => {
+			addEventListener("pointerdown", show);
+			addEventListener("keydown", show);
+		}, 0);
 		return () => {
 			clearTimeout(id);
-			for (const e of events) removeEventListener(e, wake);
+			removeEventListener("pointerdown", show);
+			removeEventListener("keydown", show);
 		};
-	}, [overlay]);
+	}, [hidden]);
+
+	// Touch screens draw no lasting scrollbar, whatever the CSS asks, so the subtitle box keeps its
+	// own: a thumb sized and placed from the scroll position, and a fade at either edge while
+	// there's more text past it.
+	const updateScrollCue = useCallback(() => {
+		const el = subtitleRef.current;
+		const box = el?.parentElement;
+		if (!el || !box) return;
+		const { scrollTop, scrollHeight, clientHeight } = el;
+		const overflows = scrollHeight > clientHeight + 1;
+		box.toggleAttribute("data-overflows", overflows);
+		el.toggleAttribute("data-above", overflows && scrollTop > 1);
+		el.toggleAttribute(
+			"data-more",
+			overflows && scrollTop + clientHeight < scrollHeight - 1,
+		);
+		if (!overflows) return;
+		box.style.setProperty(
+			"--thumb-size",
+			`${(clientHeight / scrollHeight) * 100}%`,
+		);
+		box.style.setProperty("--thumb-at", `${(scrollTop / scrollHeight) * 100}%`);
+	}, []);
+	useEffect(() => {
+		const el = subtitleRef.current;
+		if (!el) return;
+		const ro = new ResizeObserver(updateScrollCue);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, [updateScrollCue]);
 
 	// Each slide's script starts at the top of the subtitle box: reset before paint, so the new
 	// text never shows at the old scroll position.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every slide change by design
 	useLayoutEffect(() => {
 		if (subtitleRef.current) subtitleRef.current.scrollTop = 0;
+		updateScrollCue();
 	}, [slide]);
 
 	// A cross-fade in place: the outgoing text stays exactly where the reader had scrolled it
@@ -267,7 +297,7 @@ export default function DreamsPlayer({ mode }: Props) {
 			className="dreams-player"
 			data-mode={mode}
 			data-overlay={overlay || undefined}
-			data-idle={idle || undefined}
+			data-hidden={hidden || undefined}
 		>
 			<div className="dreams-player__screen">
 				<div ref={stageRef} className="dreams-player__stage" />
@@ -275,37 +305,41 @@ export default function DreamsPlayer({ mode }: Props) {
 			</div>
 
 			<div className="dreams-player__chrome">
-				<div
-					ref={subtitleRef}
-					className="dreams-player__subtitle"
-					data-started={!atStart || undefined}
-					aria-live="polite"
-					// biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so keyboard users need to reach it
-					tabIndex={0}
-				>
-					{subtitles.leaving !== null && (
-						<p
-							key={subtitles.leaving}
-							className="dreams-player__line"
-							data-leaving=""
-							aria-hidden="true"
-							onAnimationEnd={() =>
-								setSubtitles((s) => ({ ...s, leaving: null }))
-							}
-						>
-							<span
-								className="dreams-player__scrolled"
-								style={{ translate: `0 ${-subtitles.scrolled}px` }}
+				<div className="dreams-player__subtitle-box">
+					<div
+						ref={subtitleRef}
+						className="dreams-player__subtitle"
+						data-started={!atStart || undefined}
+						aria-live="polite"
+						onScroll={updateScrollCue}
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so keyboard users need to reach it
+						tabIndex={0}
+					>
+						{subtitles.leaving !== null && (
+							<p
+								key={subtitles.leaving}
+								className="dreams-player__line"
+								data-leaving=""
+								aria-hidden="true"
+								onAnimationEnd={() =>
+									setSubtitles((s) => ({ ...s, leaving: null }))
+								}
 							>
-								{subtitles.leaving === 0 && <SubtitlesTag />}
-								{SUBTITLES[subtitles.leaving]}
-							</span>
+								<span
+									className="dreams-player__scrolled"
+									style={{ translate: `0 ${-subtitles.scrolled}px` }}
+								>
+									{subtitles.leaving === 0 && <SubtitlesTag />}
+									{SUBTITLES[subtitles.leaving]}
+								</span>
+							</p>
+						)}
+						<p key={slide} className="dreams-player__line">
+							{slide === 0 && <SubtitlesTag />}
+							{SUBTITLES[slide]}
 						</p>
-					)}
-					<p key={slide} className="dreams-player__line">
-						{slide === 0 && <SubtitlesTag />}
-						{SUBTITLES[slide]}
-					</p>
+					</div>
+					<span className="dreams-player__scrollbar" aria-hidden="true" />
 				</div>
 
 				<div className="dreams-player__controls">
@@ -349,6 +383,19 @@ export default function DreamsPlayer({ mode }: Props) {
 					</button>
 
 					<span className="dreams-player__spacer" />
+
+					{overlay && (
+						<button
+							type="button"
+							className="dreams-player__button"
+							onClick={hideControls}
+						>
+							<span className="visually-hidden">Hide controls</span>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+							</svg>
+						</button>
+					)}
 
 					{mode === "inline" &&
 						(canFullscreen ? (

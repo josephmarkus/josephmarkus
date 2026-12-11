@@ -96,6 +96,70 @@
 	}
 
 	/*
+	 * Touch screens: the native bar is never drawn for long, so the box draws its own in the same
+	 * gutter (placed from the component, see updateScrollCue), and fades either edge while there's
+	 * more text past it.
+	 */
+	.dreams-player__subtitle-box {
+		position: relative;
+		display: grid;
+		min-height: 0;
+	}
+
+	.dreams-player__scrollbar {
+		display: none;
+	}
+
+	@media (pointer: coarse) {
+		.dreams-player__subtitle {
+			scrollbar-width: none;
+
+			&::-webkit-scrollbar {
+				display: none;
+			}
+
+			&:is([data-above], [data-more]) {
+				mask-image: linear-gradient(
+					to bottom,
+					transparent,
+					#000 var(--fade-top, 0px),
+					#000 calc(100% - var(--fade-bottom, 0px)),
+					transparent
+				);
+			}
+
+			&[data-above] {
+				--fade-top: 1.5lh;
+			}
+
+			&[data-more] {
+				--fade-bottom: 2.5lh;
+			}
+		}
+
+		.dreams-player__subtitle-box[data-overflows] .dreams-player__scrollbar {
+			position: absolute;
+			inset-block: 0;
+			inset-inline-end: 0;
+			display: block;
+			width: 4px;
+			border-radius: 999px;
+			background: color-mix(in oklab, currentColor 18%, transparent);
+			pointer-events: none;
+
+			&::before {
+				content: "";
+				position: absolute;
+				inset-inline: 0;
+				top: var(--thumb-at, 0%);
+				height: var(--thumb-size, 100%);
+				border-radius: inherit;
+				background: var(--clr-accent, #e76ba3);
+			}
+		}
+	}
+
+	/*
 	 * While two slides cross-fade, the outgoing text lies over the box without sizing it, clipped
 	 * to it: the box follows only the incoming text, so its height never jumps to fit the old one.
 	 */
@@ -448,12 +512,17 @@
 			}
 		}
 
-		& .dreams-player__subtitle {
+		& .dreams-player__subtitle-box {
 			grid-row: 1;
 			max-width: min(60ch, 42%);
-			max-height: 32vh;
 			font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
 			color: var(--chrome-text);
+		}
+
+		& .dreams-player__subtitle {
+			max-height: 32vh;
+			font-size: inherit;
+			color: inherit;
 			text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
 
 			&[data-started] {
@@ -471,14 +540,19 @@
 		}
 	}
 
-	.dreams-player[data-idle] .dreams-player__chrome:not(:hover, :focus-within) {
+	/* Hidden with its own button; any tap, click or key brings it back. */
+	.dreams-player[data-hidden] .dreams-player__chrome {
 		opacity: 0;
 		translate: 0 0.5rem;
-		pointer-events: none;
-	}
+		visibility: hidden;
+		transition:
+			opacity 0.6s ease,
+			translate 0.6s ease,
+			visibility 0s 0.6s;
 
-	.dreams-player[data-idle] {
-		cursor: none;
+		& > * {
+			pointer-events: none;
+		}
 	}
 
 	.dreams-player:fullscreen {
