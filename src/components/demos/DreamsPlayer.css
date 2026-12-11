@@ -155,7 +155,9 @@
 			cursor: default;
 		}
 
+		/* Busy while a slide animates: looks disabled, but stays focusable (aria-disabled). */
 		&[aria-disabled] {
+			opacity: 0.35;
 			cursor: progress;
 		}
 

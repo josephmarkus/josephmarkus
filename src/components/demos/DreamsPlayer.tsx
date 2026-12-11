@@ -56,16 +56,31 @@ export default function DreamsPlayer({ mode }: Props) {
 	const [idle, setIdle] = useState(false);
 	const overlay = mode === "page" || fullscreen;
 
+	// Next is disabled exactly while the slide animates: until the engine's lock runs out, checked
+	// again at that moment in case the scene has extended it.
+	const busyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const trackBusy = useCallback(() => {
+		clearTimeout(busyTimer.current);
+		const ms = sceneRef.current?.busyFor() ?? 0;
+		setBusy(ms > 0);
+		if (ms > 0) busyTimer.current = setTimeout(trackBusy, ms + 20);
+	}, []);
+	useEffect(() => () => clearTimeout(busyTimer.current), []);
+
 	const show = useCallback(
 		(n: number) => {
 			setSlide(n);
 			setFillMs(0);
+			setBusy(n > 0);
 			// The engine reports the press before it sets its lock, so read the lock a tick later.
-			setTimeout(() => setFillMs(sceneRef.current?.busyFor() ?? 0), 0);
+			setTimeout(() => {
+				setFillMs(sceneRef.current?.busyFor() ?? 0);
+				trackBusy();
+			}, 0);
 			if (mode === "page")
 				history.replaceState(null, "", n > 0 ? `#${n + 1}` : location.pathname);
 		},
-		[mode],
+		[mode, trackBusy],
 	);
 
 	// Going back, or skipping more than one press ahead, rebuilds the scene and lays the target
@@ -127,15 +142,6 @@ export default function DreamsPlayer({ mode }: Props) {
 			sceneRef.current = null;
 		};
 	}, [mode, rebuild]);
-
-	// The next button waits while a scene is still arriving.
-	useEffect(() => {
-		const id = setInterval(
-			() => setBusy((sceneRef.current?.busyFor() ?? 0) > 0),
-			250,
-		);
-		return () => clearInterval(id);
-	}, []);
 
 	// Inline, track whether the card is on screen (see applyPause).
 	useEffect(() => {
@@ -311,7 +317,7 @@ export default function DreamsPlayer({ mode }: Props) {
 						disabled={atEnd || !ready}
 						aria-disabled={busy || undefined}
 						aria-label={atStart ? "Start" : "Next slide"}
-						title={busy ? "Wait for the scene to arrive" : undefined}
+						title={busy ? "Wait for the slide to finish" : undefined}
 					>
 						{/* Always rendered, so it can fade and fold away once the talk has begun. */}
 						<span
