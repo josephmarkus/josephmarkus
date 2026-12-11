@@ -35,9 +35,14 @@ import icon from "../assets/timeline/essentialnose-icon.png";
 			font-weight: 700;
 			line-height: 1;
 			letter-spacing: 0.03em;
-			/* Trim the line box to the lowercase letters, so the bulk of the word centres on the icon's
-			   body (the icon's thin steam rises above it, as the capitals rise above the word). */
-			text-box: trim-both ex alphabetic;
+			/*
+			 * Optical alignment. The line box is trimmed to the capitals, so align-items: center would
+			 * centre the caps on the whole icon. But the icon's top third is thin steam, and its solid
+			 * body (where the eye reads its centre) is centred a sixth of its height lower, so the name
+			 * moves down by that much.
+			 */
+			text-box: trim-both cap alphabetic;
+			translate: 0 calc(2.5rem * var(--scale) / 6);
 			white-space: nowrap;
 		}
 
