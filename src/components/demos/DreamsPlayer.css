@@ -38,20 +38,48 @@
 	}
 
 	/*
-	 * The script, word for word: often several paragraphs. A fixed height that scrolls keeps the card
-	 * from changing size between slides; each slide starts back at the top.
+	 * The script, word for word: often several paragraphs. Before the start it hugs the one opening
+	 * line; on Start it opens to a fixed height that scrolls, so the card doesn't change size from
+	 * slide to slide. The opening is animated from the component (see subtitleHeight).
 	 */
 	.dreams-player__subtitle {
-		height: 7lh;
+		display: grid;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		scrollbar-width: thin;
 		scrollbar-color: color-mix(in oklab, currentColor 35%, transparent)
 			transparent;
-		white-space: pre-line;
 		font-size: var(--fs-sm);
 		color: var(--clr-muted, var(--chrome-muted));
+
+		&[data-started] {
+			height: 7lh;
+		}
+	}
+
+	/* Both slides' text share one cell while they cross-fade. */
+	.dreams-player__line {
+		grid-area: 1 / 1;
+		white-space: pre-line;
 		text-wrap: pretty;
+		animation: dreams-line-in 0.45s ease both;
+
+		&[data-leaving] {
+			animation: dreams-line-out 0.35s ease both;
+			pointer-events: none;
+		}
+	}
+
+	@keyframes dreams-line-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes dreams-line-out {
+		to {
+			opacity: 0;
+		}
 	}
 
 	.dreams-player__controls {
@@ -304,11 +332,14 @@
 
 		& .dreams-player__subtitle {
 			max-width: 60ch;
-			height: auto;
 			max-height: 30vh;
 			font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
 			color: var(--chrome-text);
 			text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+
+			&[data-started] {
+				height: auto;
+			}
 		}
 
 		& .dreams-player__button,

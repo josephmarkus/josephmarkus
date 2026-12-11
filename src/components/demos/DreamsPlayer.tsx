@@ -1,7 +1,13 @@
 import type { DreamsScene } from "@josephmarkus/dreams-scene";
 import "@josephmarkus/dreams-scene/scene.css";
 import { SUBTITLES } from "@josephmarkus/dreams-scene/subtitles";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import "./DreamsPlayer.css";
 
 type Props = {
@@ -21,7 +27,7 @@ const fromHash = (hash: string) => {
 export default function DreamsPlayer({ mode }: Props) {
 	const playerRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
-	const subtitleRef = useRef<HTMLParagraphElement>(null);
+	const subtitleRef = useRef<HTMLDivElement>(null);
 	const sceneRef = useRef<DreamsScene | null>(null);
 	const mountRef = useRef<
 		typeof import("@josephmarkus/dreams-scene").mount | null
@@ -202,7 +208,41 @@ export default function DreamsPlayer({ mode }: Props) {
 		if (subtitleRef.current) subtitleRef.current.scrollTop = 0;
 	}, [slide]);
 
+	// The outgoing slide's text stays a moment, fading out over the incoming one (a cross-fade).
+	const [subtitles, setSubtitles] = useState<{
+		current: number;
+		leaving: number | null;
+	}>({
+		current: slide,
+		leaving: null,
+	});
+	if (subtitles.current !== slide)
+		setSubtitles({ current: slide, leaving: subtitles.current });
+
 	const atStart = slide === 0;
+
+	// The subtitle box hugs the opening line, then opens up on Start (and closes again back at the
+	// start). Its height goes between "fits the text" and a fixed size, which CSS can't animate in
+	// every browser, so the change is played with the Web Animations API from the last height seen.
+	const subtitleHeight = useRef(0);
+	useLayoutEffect(() => {
+		const el = subtitleRef.current;
+		if (!el) return;
+		const from = subtitleHeight.current;
+		const to = el.getBoundingClientRect().height;
+		subtitleHeight.current = to;
+		if (
+			!from ||
+			from === to ||
+			matchMedia("(prefers-reduced-motion: reduce)").matches
+		)
+			return;
+		el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+			duration: 500,
+			easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+		});
+	}, [atStart]);
+
 	const atEnd = slide === TOTAL - 1;
 
 	return (
@@ -219,15 +259,31 @@ export default function DreamsPlayer({ mode }: Props) {
 			</div>
 
 			<div className="dreams-player__chrome">
-				<p
+				<div
 					ref={subtitleRef}
 					className="dreams-player__subtitle"
+					data-started={!atStart || undefined}
 					aria-live="polite"
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls, so keyboard users need to reach it
 					tabIndex={0}
 				>
-					{SUBTITLES[slide]}
-				</p>
+					{subtitles.leaving !== null && (
+						<p
+							key={subtitles.leaving}
+							className="dreams-player__line"
+							data-leaving=""
+							aria-hidden="true"
+							onAnimationEnd={() =>
+								setSubtitles((s) => ({ ...s, leaving: null }))
+							}
+						>
+							{SUBTITLES[subtitles.leaving]}
+						</p>
+					)}
+					<p key={slide} className="dreams-player__line">
+						{SUBTITLES[slide]}
+					</p>
+				</div>
 
 				<div className="dreams-player__controls">
 					<button
