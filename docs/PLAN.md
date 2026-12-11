@@ -17,7 +17,7 @@ Each section below is self-contained: pick one up, build it, preview locally, co
 | 3 | Styling | Hand-written modern CSS: nesting, `@layer`, `@property`, container queries, `light-dark()`, `oklch()`, scroll-driven animations, view transitions, `random()`. No Tailwind. |
 | 4 | Gym locker | `packages/locker-note/`: npm workspace package, React peer dep only, plain CSS, inline SVG icons, tests ported. SetSweat keeps its own copy for now. |
 | 5 | Dreams engine | Stays vanilla JS (`// @ts-check` + JSDoc), wrapped behind a `mount()` API in `packages/dreams-scene/`. Not ported to React. |
-| 6 | Dreams slides | One slide = one beat (key press): 19 slides (initial state + 18 presses). Counter "Slide 9 / 19" only, no scene title. |
+| 6 | Dreams slides | One slide = one beat (key press): 18 slides (initial state + 17 presses; the estimate of 19 was off by one). Counter "Slide 9 / 18" only, no scene title. |
 | 7 | Dreams subtitles | Hand-written, one per beat, stored as data next to the engine. `SCRIPT.md` / `practice.html` are never published. |
 | 8 | Timeline order | Newest first, dated by start month. |
 | 9 | Homepage | Minimal hero (photo, name, LinkedIn, email) + timeline. About, What drives me, Connect sections removed. |
@@ -35,7 +35,7 @@ Each section below is self-contained: pick one up, build it, preview locally, co
 
 | Date | Card | Visual | Source asset |
 |---|---|---|---|
-| Dec 2026 | Dreams and the Psychodynamic | Inline 19-slide player + fullscreen | `../dreams` @ `f69678a` |
+| Dec 2026 | Dreams and the Psychodynamic | Inline 18-slide player + fullscreen | `../dreams` @ `f69678a` |
 | 20 Nov 2026 | Introducing Gestalt: Theory and Practice (Gestalt Centre) | Certificate render, cropped to exclude tutor/manager signatures | `~/Downloads/Markus, J.pdf` |
 | Oct 2026 | CPCAB Level 2 Certificate in Counselling Skills (London School of Counselling) | CPCAB logo | Downloaded from cpcab.co.uk, stored locally |
 | Aug 2026 | Gym locker note | Live `locker-note` demo | `../setsweat/src/components/LockerNote/` |
@@ -105,12 +105,12 @@ Hero portrait: `~/Downloads/IMG_6129.heic` (3088×2316), square crop around the 
 - Convert to an ES module with `// @ts-check` + JSDoc; scope element lookups to the stage element passed in (no global IDs).
 - API: `mount(stageEl, { keyboard?: boolean }) → { next(), prev(), goTo(n), beatCount, beat, on('beat', fn), destroy() }`. Global key listener only when `keyboard: true`.
 - `prev()` / `goTo(n)` may need the engine to rebuild state up to beat `n`; investigate `BEATS` / `nextBeat` and choose the simplest correct approach (e.g. replay from 0 with transitions disabled).
-- `subtitles.ts`: 19 hand-written subtitles (drafted from `SCRIPT.md`, for Joseph to edit).
+- `subtitles.ts`: 18 hand-written subtitles (drafted from `SCRIPT.md`, for Joseph to edit).
 - **Done when:** a test page can step forwards/backwards and jump to any beat without visual glitches; `destroy()` cleans up listeners, timers and RAF loops.
 
 ### 7. Dreams player and `/dreams`
 
-- React island `DreamsPlayer`: renders the stage, mounts the engine, clickable controls (◀ ▶ buttons, one dot per slide to jump, "Slide n / 19" counter, fullscreen toggle) and subtitle text.
+- React island `DreamsPlayer`: renders the stage, mounts the engine, clickable controls (◀ ▶ buttons, one dot per slide to jump, "Slide n / 18" counter, fullscreen toggle) and subtitle text.
 - Two layouts for the same controls, switched by the player's state (`:fullscreen` / a `data-mode` attribute), not duplicated markup:
   - **Inline (card):** controls and subtitle sit underneath the stage.
   - **Fullscreen and `/dreams`:** controls and subtitle are overlaid inside the animation, docked to the bottom of the stage over a subtle gradient scrim; auto-hide after ~3 s of inactivity, reappear on pointer move, tap or key press; stay visible while focused or hovered. Exit-fullscreen button in the overlay.
@@ -137,6 +137,21 @@ Hero portrait: `~/Downloads/IMG_6129.heic` (3088×2316), square crop around the 
 - In repo settings, switch Pages → Source to "GitHub Actions".
 - Verify `https://www.josephmarkus.co.uk` and `/dreams`.
 - **Rollback:** switch Pages source back to "Deploy from branch" and revert the merge commit.
+
+## Status (2026-12-11)
+
+Sections 0–8 are built on the local `redesign` branch, and section 9 is prepared. What's left is merging to `main`, pushing, and switching Pages to GitHub Actions.
+
+Changes from the plan, found while building:
+
+- **18 slides, not 19.** The talk has 17 key presses.
+- **Dreams engine:** stays plain JS without `// @ts-check`, because checking 1,600 untyped lines would bury `astro check`. Types come from a hand-written `index.d.ts` instead. `engine.js` is excluded from Biome so it stays close to the original.
+- **Going back or jumping:** the player destroys and remounts the engine, then `jumpTo(n)` builds slide `n`'s state with transitions off. Going forward one press plays the real animation.
+- **Opening lock:** Next is held while a scene is still arriving (13.5 s for the opening). The button pulses and has `aria-disabled` set while it waits.
+- **Locker tests:** `index.test.tsx` was not ported, because the SetSweat wrapper it tested (`useProfile`) was replaced by the site's demo. Tests that only asserted Tailwind classes now assert the plain CSS classes, or were dropped where they tested styling alone.
+- **City Lit certificate:** shown whole. It includes the Head of Programme's signature. The Gestalt certificate is cropped above its signatures, as agreed.
+- **Biome:** excludes Markdown, because its Markdown formatter flattens YAML frontmatter.
+- **Design spike:** no separate artifact. The design was checked through local screenshots, and `docs/DESIGN.md` records it.
 
 ## Out of scope
 

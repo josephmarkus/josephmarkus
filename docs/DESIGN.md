@@ -1,0 +1,55 @@
+# Design
+
+The site is a night sky with a timeline of cards on it. Tokens come from the previous single-page site; the sky comes from the `/dreams` scene.
+
+## Tokens (`src/styles/global.css`)
+
+| Token | Light scheme | Dark scheme |
+|---|---|---|
+| `--clr-bg` | `#4e3524` (warm brown) | `#1e1a17` (near black) |
+| `--clr-text` | `#f7f3ee` | `#f5f0eb` |
+| `--clr-muted` | `#d4c8be` | `#b8afa6` |
+| `--clr-line` | `#6b4f3a` | `#3a342f` |
+| `--clr-accent` | `#e76ba3` | `#e76ba3` |
+| `--clr-surface` | bg mixed toward black | bg mixed toward line |
+
+Both schemes are dark enough for stars. Colours switch with `light-dark()`; `color-scheme: light dark` follows the system.
+
+- **Type:** Instrument Serif for headings (`--fs-hero`, `--fs-title`), Inter for text (`--fs-base`, `--fs-sm`). Fluid sizes with `clamp()`.
+- **Radii:** cards `1.25rem`, visuals inside cards `0.875rem`, pills `999px`.
+- **Layout:** one column, `46rem` max, `--pad` gutters.
+
+## Cascade layers
+
+`reset, tokens, locker-note, base, components, utilities`, declared inline at the top of `<head>` (in `Base.astro`) so bundling order can't change it. Package layers sit below the site's, so the site can theme them.
+
+## Sky (`src/components/StarField.astro`)
+
+Fixed behind everything: a haze gradient, 110 twinkle stars, 140 tiny stars and one shooting star, styled like the `/dreams` pens.
+
+1. **Every browser:** positions, sizes and timings are generated at build time with a seeded PRNG and passed as inline custom properties. No runtime JavaScript.
+2. **CSS `random()`** (Safari 26.2+ at the time of writing): an `@supports` block overrides them with `random()`, so the sky changes on every load. A footer line ("Your browser placed these stars with CSS random()") appears only there.
+
+Reduced motion: no twinkle, no shooting star.
+
+## Timeline
+
+- A spine line with an accent marker per entry; the date sits above each card.
+- **Card anatomy:** visual → title (serif) → blurb (at most 280 characters, enforced by the content schema) → up to two pill links.
+- **Visual treatments:**
+  - `logo`: centred on a tinted panel (`background` in frontmatter).
+  - `document`: a certificate as paper, tilted 2°, straightening on hover.
+  - `demo`: a React island hydrated `client:visible`.
+- On wide entries (container query `≥ 42rem`), logo and document cards put text beside the visual.
+- Cards fade and rise in with a scroll-driven animation (`animation-timeline: view()`), only with no reduced-motion preference.
+
+## Dreams player
+
+- **Inline:** a 16:10 screen, then subtitle, controls (◀, "Slide n / 18", ▶ or Start, full screen) and one dot per slide.
+- **Full screen and `/dreams`:** the same controls move inside the scene, docked at the bottom over a dark scrim, and fade out after 3 s without input. They come back on pointer, touch or key, and stay while hovered or focused.
+- The stage has `view-transition-name: dreams-stage`; cross-document view transitions are on for `/` ↔ `/dreams`.
+
+## Motion rules
+
+- Ease-out for entrances (`--ease-out`), nothing longer than about 0.6 s outside the dreams scene.
+- `prefers-reduced-motion: reduce` turns off view transitions, scroll entrances, the twinkle and the shooting star.
