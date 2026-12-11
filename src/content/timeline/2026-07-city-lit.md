@@ -1,5 +1,5 @@
 ---
-date: 2026-04-29
+date: 2026-07-08
 title: "Counselling: An Introduction"
 blurb: I took my first step into counselling with a 10-week programme at City Lit that teaches listening skills. It got me interested in exploring counselling further.
 visual:
