@@ -1,9 +1,11 @@
 ---
-import { Picture } from "astro:assets";
+import { getImage, Picture } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
+import dreamsPoster from "../assets/dreams-poster.jpg";
 import DreamsPlayer from "./demos/DreamsPlayer";
 import LockerNoteDemo from "./demos/LockerNoteDemo";
-import EssentialNoseLogo from "./EssentialNoseLogo.astro";
+import EssentialNoseTile from "./EssentialNoseTile.astro";
+import SadCitiesDay from "./SadCitiesDay.astro";
 
 interface Props {
 	entry: CollectionEntry<"timeline">;
@@ -17,6 +19,12 @@ const month = `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 const formatted = datePrecision === "day" ? `${date.getUTCDate()} ${month}` : month;
 const iso = date.toISOString().slice(0, datePrecision === "day" ? 10 : 7);
 const headingId = `card-${entry.id}`;
+
+// The Dreams card shows the talk's thumbnail until Start loads the scene.
+const poster =
+	visual.kind === "demo" && visual.demo === "dreams"
+		? await getImage({ src: dreamsPoster, widths: [640, 960, 1280], format: "webp" })
+		: undefined;
 ---
 
 <li class="entry">
@@ -25,7 +33,11 @@ const headingId = `card-${entry.id}`;
 		<div class="card__visual" data-kind={visual.kind}>
 			{
 				visual.kind === "demo" && visual.demo === "dreams" && (
-					<DreamsPlayer client:visible mode="inline" />
+					<DreamsPlayer
+						client:visible
+						mode="inline"
+						poster={poster && { src: poster.src, srcSet: poster.srcSet.attribute }}
+					/>
 				)
 			}
 			{
@@ -33,11 +45,10 @@ const headingId = `card-${entry.id}`;
 					<LockerNoteDemo client:visible />
 				)
 			}
+			{visual.kind === "figure" && visual.figure === "sad-cities" && <SadCitiesDay />}
 			{
 				visual.kind === "lockup" && (
-					<div class="card__logo" style={{ "--logo-bg": visual.background }}>
-						<EssentialNoseLogo />
-					</div>
+					<EssentialNoseTile background={visual.background} />
 				)
 			}
 			{

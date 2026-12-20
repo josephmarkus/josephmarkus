@@ -1,0 +1,137 @@
+---
+/**
+ * London vs New York on 31 December, drawn like the day cards in SAD Cities
+ * (https://sad-cities.vercel.app/): a strip of night, daylight and sunshine in
+ * each city's local time, with the hours of sun written on the sunshine.
+ * The strip shows 06:00–18:00 rather than the app's 24 hours, so London's
+ * short winter sun is wide enough to label.
+ *
+ * Values come from the app's own data and solar maths (sad-cities `cityYear`
+ * and `sunTimes`, WMO 1991–2020 normals), computed once and copied here:
+ * they are climate averages, so they don't go stale.
+ */
+
+interface Day {
+	city: string;
+	/** Typical hours of sunshine. */
+	sun: number;
+	/** Local clock hours, 0–24. */
+	rise: number;
+	set: number;
+	noon: number;
+}
+
+const days: Day[] = [
+	{ city: "London", sun: 1.7, rise: 8.1, set: 16.0, noon: 12.05 },
+	{ city: "New York", sun: 4.8, rise: 7.32, set: 16.63, noon: 11.98 },
+];
+
+const FROM = 6;
+const TO = 18;
+const pct = (h: number) => `${(Math.max(0, Math.min(1, (h - FROM) / (TO - FROM))) * 100).toFixed(2)}%`;
+
+const rows = days.map((d) => {
+	// The sunshine block sits around solar noon, as in the app.
+	const s0 = Math.max(d.rise, d.noon - d.sun / 2);
+	const s1 = Math.min(d.set, d.noon + d.sun / 2);
+	return { ...d, s0, s1 };
+});
+---
+
+<figure class="sad">
+	<figcaption class="sad__date">31 December</figcaption>
+	{
+		rows.map((r) => (
+			<div class="sad__row">
+				<span class="sad__city">{r.city}</span>
+				<div
+					class="sad__ribbon"
+					style={{
+						"--rise": pct(r.rise),
+						"--set": pct(r.set),
+						"--s0": pct(r.s0),
+						"--s1": pct(r.s1),
+					}}
+				>
+					<span class="sad__day" />
+					<span class="sad__shine">
+						<span>{r.sun.toFixed(1)}h</span> <span>of sun</span>
+					</span>
+				</div>
+			</div>
+		))
+	}
+</figure>
+
+<style>
+	@layer components {
+		/* SAD Cities' dark palette. */
+		.sad {
+			--night: #070910;
+			--day: #3b5379;
+			--sun: #f5b829;
+
+			display: grid;
+			gap: 1.1rem;
+			padding: clamp(1rem, 3cqi, 1.5rem);
+			border-radius: var(--radius-visual);
+			background: #161a25;
+			color: #eceff5;
+		}
+
+		.sad__date {
+			font-size: 0.75rem;
+			font-weight: var(--fw-semibold);
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+			color: #8a91a4;
+		}
+
+		.sad__row {
+			display: grid;
+			gap: 0.4rem;
+		}
+
+		.sad__city {
+			font-weight: var(--fw-semibold);
+		}
+
+		.sad__ribbon {
+			position: relative;
+			min-height: 2.6rem;
+			border-radius: 0.4rem;
+			background: var(--night);
+		}
+
+		.sad__day,
+		.sad__shine {
+			position: absolute;
+			inset-block: 0;
+			left: var(--rise);
+			right: calc(100% - var(--set));
+			background: var(--day);
+		}
+
+		.sad__shine {
+			inset-block: 0.25rem;
+			left: var(--s0);
+			right: calc(100% - var(--s1));
+			display: flex;
+			flex-wrap: wrap;
+			align-content: center;
+			justify-content: center;
+			column-gap: 0.25em;
+			border-radius: 0.3rem;
+			background: var(--sun);
+			color: #1e1a17;
+			font-size: 0.75rem;
+			line-height: 1.1;
+			text-align: center;
+			white-space: nowrap;
+
+			& span:first-child {
+				font-weight: var(--fw-semibold);
+			}
+		}
+	}
+</style>

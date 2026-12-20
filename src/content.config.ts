@@ -30,6 +30,11 @@ const timeline = defineCollection({
 					background: z.string().optional(),
 				}),
 				z.object({
+					/** A static drawing in markup, no JavaScript. */
+					kind: z.literal("figure"),
+					figure: z.enum(["sad-cities"]),
+				}),
+				z.object({
 					kind: z.literal("demo"),
 					demo: z.enum(["locker-note", "dreams"]),
 				}),

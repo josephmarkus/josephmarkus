@@ -24,6 +24,20 @@
 		inset: 0;
 	}
 
+	.dreams-player__poster {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: opacity 0.5s var(--ease-out);
+
+		&[data-gone] {
+			opacity: 0;
+			pointer-events: none;
+		}
+	}
+
 	.dreams-player__loading {
 		position: absolute;
 		inset: 0;
@@ -31,6 +45,150 @@
 		place-items: center;
 		font-size: var(--fs-sm);
 		color: var(--chrome-muted);
+	}
+
+	/*
+	 * Before Start, the subtitles, counter and pills are folded away and transparent. Start opens them
+	 * up (rows and the counter's width grow) and fades them in once there's room.
+	 */
+	.dreams-player__subtitle-box,
+	.dreams-player__counter,
+	.dreams-player__pills {
+		transition: opacity 0.6s ease 0.15s;
+	}
+
+	.dreams-player:not([data-overlay]) .dreams-player__chrome {
+		grid-template-rows: 1fr auto 1fr;
+		transition:
+			grid-template-rows 0.5s var(--ease-out, ease-out),
+			row-gap 0.5s var(--ease-out, ease-out);
+	}
+
+	/* A fixed width, just wider than "Slide 18 / 18", so it can grow open evenly. */
+	.dreams-player__counter {
+		width: 6.4em;
+		transition: opacity 0.6s ease 0.15s;
+	}
+
+	.dreams-player[data-intro] {
+		& .dreams-player__subtitle-box,
+		& .dreams-player__pills {
+			overflow: hidden;
+		}
+	}
+
+	/*
+	 * Start, in two steps: the label folds away where the button stands, leaving the arrow's circle
+	 * (0–0.3 s); then the counter and rows open, carrying the arrow to its place in one move
+	 * (0.3–0.8 s), and the text fades in as they settle.
+	 */
+	.dreams-player[data-intro="revealing"] {
+		& .dreams-player__label {
+			transition:
+				opacity 0.15s ease,
+				max-width 0.3s var(--ease-out, ease-out),
+				padding 0.3s var(--ease-out, ease-out);
+		}
+
+		& .dreams-player__subtitle-box,
+		& .dreams-player__pills {
+			transition: opacity 0.6s ease 0.55s;
+		}
+
+		& .dreams-player__counter {
+			transition:
+				opacity 0.6s ease 0.55s,
+				width 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s,
+				margin 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
+		}
+
+		&:not([data-overlay]) .dreams-player__chrome {
+			transition:
+				grid-template-rows 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s,
+				row-gap 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
+		}
+	}
+
+	.dreams-player[data-intro="waiting"] {
+		& .dreams-player__subtitle-box,
+		& .dreams-player__counter,
+		& .dreams-player__pills {
+			opacity: 0;
+			visibility: hidden;
+			transition: none;
+		}
+
+		& .dreams-player__counter {
+			overflow: hidden;
+			width: 0;
+			margin-inline-end: -0.5rem;
+		}
+
+		&:not([data-overlay]) .dreams-player__chrome {
+			grid-template-rows: 0fr auto 0fr;
+			row-gap: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dreams-player__subtitle-box,
+		.dreams-player__counter,
+		.dreams-player__pills,
+		.dreams-player:not([data-overlay]) .dreams-player__chrome,
+		.dreams-player[data-intro="revealing"]
+			:is(
+				.dreams-player__subtitle-box,
+				.dreams-player__counter,
+				.dreams-player__pills,
+				.dreams-player__label
+			),
+		.dreams-player[data-intro="revealing"]:not([data-overlay])
+			.dreams-player__chrome {
+			transition: none;
+		}
+	}
+
+	/* After Start, over the poster while the scene downloads; shown only if that takes a moment. */
+	.dreams-player__loading[data-over-poster] {
+		background: rgb(9 8 20 / 0.55);
+		color: #f5f0eb;
+		font-size: var(--fs-base);
+		animation: dreams-loading-in 0.4s var(--ease-out) 0.15s both;
+	}
+
+	/* The dots glint in turn, like the stars in the scene. */
+	.dreams-player__dots span {
+		animation: dreams-dot 1.8s ease-in-out infinite both;
+
+		&:nth-child(2) {
+			animation-delay: 0.3s;
+		}
+
+		&:nth-child(3) {
+			animation-delay: 0.6s;
+		}
+	}
+
+	@keyframes dreams-loading-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes dreams-dot {
+		0%,
+		100% {
+			opacity: 0.25;
+		}
+		40% {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dreams-player__dots span {
+			animation: none;
+		}
 	}
 
 	.dreams-player__chrome {
@@ -235,7 +393,6 @@
 	}
 
 	.dreams-player__counter {
-		min-width: 7.5ch;
 		white-space: nowrap;
 		text-align: center;
 		font-size: var(--fs-sm);
@@ -460,6 +617,11 @@
 			animation-duration: inherit;
 		}
 
+		/* Loading the scene: eases most of the way across; the first slide's fill finishes it. */
+		&[data-loading]::before {
+			animation: dreams-load 4s cubic-bezier(0.22, 1, 0.36, 1) both;
+		}
+
 		/* A finished pill: full, fading from solid down to the done colour of the track beneath. */
 		&[data-done] {
 			animation: dreams-done 0.8s ease both;
@@ -467,6 +629,15 @@
 			&::before {
 				animation: none;
 			}
+		}
+	}
+
+	@keyframes dreams-load {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: translateX(-12%);
 		}
 	}
 

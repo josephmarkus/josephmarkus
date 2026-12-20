@@ -6,6 +6,6 @@ visual:
   kind: demo
   demo: locker-note
 links:
-  - label: SetSweat
+  - label: setsweat.com
     href: https://www.setsweat.com/
 ---

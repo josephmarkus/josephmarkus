@@ -9,6 +9,6 @@ visual:
   alt: Gestalt Centre statement of attendance for Joseph Markus, Introducing Gestalt Theory and Practice, Friday 20 November 2026, 6 hours.
   treatment: document
 links:
-  - label: About the course
+  - label: gestaltcentre.org.uk
     href: https://gestaltcentre.org.uk/course/introducing-gestalt-theory-and-practice/
 ---

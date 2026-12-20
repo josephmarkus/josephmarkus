@@ -17,6 +17,11 @@ import "./DreamsPlayer.css";
 type Props = {
 	/** "inline": a card on the timeline. "page": the standalone /dreams route. */
 	mode: "inline" | "page";
+	/**
+	 * Inline only: a still shown in place of the scene. With one, the engine isn't loaded until the
+	 * viewer presses Start, which brings up the first slide.
+	 */
+	poster?: { src: string; srcSet: string };
 };
 
 const TOTAL = SUBTITLES.length;
@@ -45,7 +50,7 @@ const fromHash = (hash: string) => {
 	return Number.isFinite(n) ? Math.min(TOTAL - 1, Math.max(0, n - 1)) : 0;
 };
 
-export default function DreamsPlayer({ mode }: Props) {
+export default function DreamsPlayer({ mode, poster }: Props) {
 	const playerRef = useRef<HTMLDivElement>(null);
 	const stageRef = useRef<HTMLDivElement>(null);
 	const subtitleRef = useRef<HTMLDivElement>(null);
@@ -71,6 +76,8 @@ export default function DreamsPlayer({ mode }: Props) {
 	/** How long the current slide's animation runs, so its pill can fill over exactly that time. */
 	const [fillMs, setFillMs] = useState(0);
 	const [ready, setReady] = useState(false);
+	/** Whether the engine has been asked for: at once, unless a poster stands in until Start. */
+	const [requested, setRequested] = useState(!(mode === "inline" && poster));
 	const [busy, setBusy] = useState(false);
 	const [fullscreen, setFullscreen] = useState(false);
 	const [canFullscreen, setCanFullscreen] = useState(true);
@@ -136,6 +143,12 @@ export default function DreamsPlayer({ mode }: Props) {
 	);
 
 	const next = () => {
+		if (!requested) {
+			// The poster's Start: load the scene and show its first slide.
+			engagedRef.current = true;
+			setRequested(true);
+			return;
+		}
 		engage();
 		sceneRef.current?.next();
 	};
@@ -161,6 +174,7 @@ export default function DreamsPlayer({ mode }: Props) {
 
 	// Mount the engine (loaded on demand: it's most of this island's weight).
 	useEffect(() => {
+		if (!requested) return;
 		let cancelled = false;
 		import("@josephmarkus/dreams-scene").then(({ mount }) => {
 			if (cancelled) return;
@@ -173,7 +187,7 @@ export default function DreamsPlayer({ mode }: Props) {
 			sceneRef.current?.destroy();
 			sceneRef.current = null;
 		};
-	}, [mode, rebuild]);
+	}, [mode, rebuild, requested]);
 
 	// Inline, track whether the card is on screen (see applyPause).
 	useEffect(() => {
@@ -297,6 +311,25 @@ export default function DreamsPlayer({ mode }: Props) {
 		});
 
 	const atStart = slide === 0;
+	/** "Start" leads the talk off: the poster's button inline, the first slide's on /dreams. */
+	const showStart = poster && mode === "inline" ? !requested : atStart;
+	/**
+	 * Before Start (inline, with a poster) only the poster, Start and the screen buttons show; Start
+	 * unfolds the subtitles, counter and pills. "revealing" keeps them clipped while they open up.
+	 */
+	const [intro, setIntro] = useState<"waiting" | "revealing" | null>(
+		poster && mode === "inline" ? "waiting" : null,
+	);
+	useEffect(() => {
+		if (!requested) return;
+		setIntro((now) => (now === "waiting" ? "revealing" : now));
+		// Until the rows have opened (see the reveal timings in the CSS).
+		const id = setTimeout(() => setIntro(null), 1200);
+		return () => clearTimeout(id);
+	}, [requested]);
+	const waiting = intro === "waiting";
+	/** Start pressed, scene still downloading. */
+	const loading = Boolean(poster) && requested && !ready;
 
 	// The subtitle box hugs the opening line, then opens up on Start (and closes again back at the
 	// start). Its height goes between "fits the text" and a fixed size, which CSS can't animate in
@@ -330,14 +363,45 @@ export default function DreamsPlayer({ mode }: Props) {
 			data-mode={mode}
 			data-overlay={overlay || undefined}
 			data-hidden={hidden || undefined}
+			data-intro={intro ?? undefined}
 		>
 			<div className="dreams-player__screen">
 				<div ref={stageRef} className="dreams-player__stage" />
-				{!ready && <p className="dreams-player__loading">Loading the night…</p>}
+				{poster && mode === "inline" && (
+					<img
+						className="dreams-player__poster"
+						src={poster.src}
+						srcSet={poster.srcSet}
+						sizes="(max-width: 46rem) calc(100vw - 4rem), 42rem"
+						alt="Freud vs Jung on dreams"
+						data-gone={ready || undefined}
+						loading="lazy"
+						decoding="async"
+					/>
+				)}
+				{!ready && !poster && (
+					<p className="dreams-player__loading">Loading the night…</p>
+				)}
+				{loading && (
+					<p
+						className="dreams-player__loading"
+						data-over-poster=""
+						role="status"
+					>
+						<span>
+							Loading
+							<span className="dreams-player__dots" aria-hidden="true">
+								<span>.</span>
+								<span>.</span>
+								<span>.</span>
+							</span>
+						</span>
+					</p>
+				)}
 			</div>
 
 			<div className="dreams-player__chrome">
-				<div className="dreams-player__subtitle-box">
+				<div className="dreams-player__subtitle-box" inert={waiting}>
 					<div
 						ref={subtitleRef}
 						className="dreams-player__subtitle"
@@ -389,7 +453,10 @@ export default function DreamsPlayer({ mode }: Props) {
 						</svg>
 					</button>
 
-					<p className="dreams-player__counter">
+					<p
+						className="dreams-player__counter"
+						aria-hidden={waiting || undefined}
+					>
 						Slide {slide + 1} / {TOTAL}
 					</p>
 
@@ -397,15 +464,15 @@ export default function DreamsPlayer({ mode }: Props) {
 						type="button"
 						className="dreams-player__button dreams-player__button--next"
 						onClick={next}
-						disabled={atEnd || !ready}
+						disabled={atEnd || (requested && !ready)}
 						aria-disabled={busy || undefined}
-						aria-label={atStart ? "Start" : "Next slide"}
+						aria-label={showStart ? "Start" : "Next slide"}
 						title={busy ? "Wait for the slide to finish" : undefined}
 					>
 						{/* Always rendered, so it can fade and fold away once the talk has begun. */}
 						<span
 							className="dreams-player__label"
-							data-hidden={!atStart || undefined}
+							data-hidden={!showStart || undefined}
 							aria-hidden="true"
 						>
 							Start
@@ -488,11 +555,12 @@ export default function DreamsPlayer({ mode }: Props) {
 					)}
 				</div>
 
-				<ol className="dreams-player__pills">
+				<ol className="dreams-player__pills" inert={waiting}>
 					{SUBTITLES.map((_, n) => {
+						// Nothing is selected until the scene is up.
 						let state = "upcoming";
-						if (n < slide) state = "done";
-						else if (n === slide) state = "current";
+						if (ready && n < slide) state = "done";
+						else if (ready && n === slide) state = "current";
 						return (
 							// biome-ignore lint/suspicious/noArrayIndexKey: slides are positional
 							<li key={n}>
@@ -501,7 +569,7 @@ export default function DreamsPlayer({ mode }: Props) {
 									className="dreams-player__pill"
 									data-state={state}
 									aria-label={`Slide ${n + 1}`}
-									aria-current={n === slide ? "step" : undefined}
+									aria-current={state === "current" ? "step" : undefined}
 									onClick={() => goTo(n)}
 									disabled={!ready}
 									aria-disabled={(busy && n !== slide) || undefined}
@@ -511,7 +579,12 @@ export default function DreamsPlayer({ mode }: Props) {
 											: undefined
 									}
 								>
-									{n === slide && (
+									{loading && n === 0 && (
+										// No byte count for a module import, so the bar eases most of the way and
+										// the scene's arrival completes it (slide 1's fill is instant).
+										<span className="dreams-player__fill" data-loading="" />
+									)}
+									{state === "current" && (
 										// Keyed on the slide and duration, so the fill restarts with every press.
 										<span
 											key={`${slide}-${fillMs}`}
