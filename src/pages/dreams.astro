@@ -1,13 +1,53 @@
 ---
 import DreamsPlayer from "../components/demos/DreamsPlayer";
 import Base from "../layouts/Base.astro";
+
+// Tells search engines what the page is: a free learning resource on Freud, Jung and dreams.
+const site = Astro.site?.origin ?? "https://www.josephmarkus.co.uk";
+const structuredData = {
+	"@context": "https://schema.org",
+	"@type": "LearningResource",
+	name: "Dreams and the Psychodynamic",
+	alternateName: "Freud vs Jung on dreams",
+	description:
+		"An animated talk on why dreams matter to psychodynamic thinkers: manifest and latent content, and how Sigmund Freud and Carl Jung differed in reading dreams. Made for the CPCAB Level 2 Certificate in Counselling Skills at the London School of Counselling.",
+	url: `${site}/dreams`,
+	image: `${site}/dreams/og.jpg`,
+	inLanguage: "en",
+	learningResourceType: "Presentation",
+	educationalLevel: "CPCAB Level 2 Certificate in Counselling Skills",
+	isAccessibleForFree: true,
+	accessibilityFeature: ["captions"],
+	teaches: [
+		"Why dreams matter in psychodynamic theory",
+		"Manifest and latent content",
+		"Freud and Jung on dream interpretation",
+	],
+	about: [
+		{ "@type": "Thing", name: "Dream interpretation" },
+		{ "@type": "Thing", name: "Psychodynamic theory" },
+		{ "@type": "Person", name: "Sigmund Freud", sameAs: "https://en.wikipedia.org/wiki/Sigmund_Freud" },
+		{ "@type": "Person", name: "Carl Jung", sameAs: "https://en.wikipedia.org/wiki/Carl_Jung" },
+	],
+	author: { "@type": "Person", name: "Joseph Markus", url: site },
+	dateCreated: "2026-12",
+};
 ---
 
 <Base
-	title="Dreams and the Psychodynamic · Joseph Markus"
-	description="How Freud and Jung read dreams, told through a moonlit desert scene drawn in canvas and CSS. Use the arrow keys or the controls to step through it."
+	title="Dreams and the Psychodynamic: Freud vs Jung on dreams · Joseph Markus"
+	description="Freud vs Jung on dreams: why dreams matter, manifest and latent content, and how the two read dreams differently. An animated talk drawn in canvas and CSS, with subtitles in nine languages."
 	sky={false}
+	image={{
+		src: "/dreams/og.jpg",
+		alt: "Freud vs Jung on dreams: an angry man holds a hockey mask beside his face under a crescent moon in a night desert.",
+	}}
 >
+	<script
+		slot="head"
+		type="application/ld+json"
+		set:html={JSON.stringify(structuredData)}
+	/>
 	<main class="dreams-page">
 		<h1 class="visually-hidden">Dreams and the Psychodynamic</h1>
 		<DreamsPlayer client:load mode="page" />
