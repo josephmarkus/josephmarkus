@@ -25,6 +25,7 @@ type Props = {
 };
 
 const TOTAL = SUBTITLES.length;
+const VIDEO_URL = "https://youtu.be/hlF9CM7DgRE";
 
 /** Subtitle languages: English is the talk's own words, the rest are the video's translated captions. */
 const LANG_KEY = "dreams-subtitle-language";
@@ -483,6 +484,25 @@ export default function DreamsPlayer({ mode, poster }: Props) {
 					</button>
 
 					<span className="dreams-player__spacer" />
+
+					{/* The same talk, narrated, on YouTube (the card on the home page links it already). */}
+					{mode === "page" && (
+						<a
+							className="dreams-player__button"
+							href={VIDEO_URL}
+							target="_blank"
+							rel="noopener noreferrer"
+							title="Watch the video on YouTube"
+						>
+							<span className="visually-hidden">
+								Watch the video on YouTube (opens in a new tab)
+							</span>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<rect x="2" y="5" width="20" height="14" rx="4" />
+								<path d="m10 9 5 3-5 3z" />
+							</svg>
+						</a>
+					)}
 
 					{/* A native select (so it works with every keyboard, screen reader and touch picker), laid
     invisibly over a pill that shows the language's code. */}
