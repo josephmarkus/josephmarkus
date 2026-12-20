@@ -1424,7 +1424,12 @@ export function mount(root, options = {}) {
     { name: 'snake', fr: () => snakeScene(), live: () => true,
       move: { key: 'snake', inMs: SNAKE_IN, outMs: 5000, fadeIn: false, outFadeDelay: 3000 }, delayIn: 2800,   // arrives by rising, fully visible
       enter() { const settled = performance.now() + 2800 + SNAKE_IN; SN.evNext = settled + 12000 + Math.random() * 4000; SN.blinkNext = settled + 6000; SN.evAt = SN.tailAt = SN.blinkAt = -1; } },
-    { name: 'car', bp: () => drawCar(.3, 1.15, true, carX()), live: () => !!MOVE.car.mode,
+    { name: 'car', fr: () => { drawCar(.3, 1.15, true, carX());   // in front of the cactus and shrubs behind it as it drives in;
+        const [sx, sy, sh] = geo.near(.55); roadSign(sx + sh + geo.W * .035, sy, geo.H * .42 * geo.f(sy));   // the sign is nearer: it stays in front
+        const front = geo.near(.3)[1] + geo.H * .012, now = performance.now();   // so are the shrubs standing nearer than the car's wheels
+        for (const s of SHRUBS) { const k = s.far || s.y <= front ? 0 : shrubScale(s, now); if (k <= 0) continue;
+          ctx.save(); ctx.translate(s.x, s.y); ctx.scale(k, k); ctx.drawImage(s.c, -s.s * 1.2, -s.s * 1.0); ctx.restore(); } },
+      live: () => !!MOVE.car.mode,
       move: { key: 'car', inMs: 3400, outMs: 2800, fadeIn: false, outFadeDelay: null }, delayIn: 5600 },
     { name: 'girl', br: now => drawBat(now || performance.now()), fr: now => { girlNow = now || performance.now(); ctx.save(); girlApproach(); drawGirl(); ctx.restore(); }, live: () => true,
       enter() { STAINS.list = []; STAINS.next = performance.now() + 3200 + 15000 + Math.random() * 10000; batT0 = performance.now() + 3200 + 3200 + 9000; },
