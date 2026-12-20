@@ -15,3 +15,5 @@ scene.destroy();
 ```
 
 Slides: one per key press of the talk, 18 in all (`src/slides.js`), each with a subtitle (`src/subtitles.js`). The engine only animates forwards, so going back means destroying, remounting and calling `jumpTo()`.
+
+The subtitles also come in eight more languages (`src/translations.js`: Lithuanian, French, German, Spanish, Polish, Portuguese, Italian, Japanese), built from the talk video's translated captions in the `dreams` repo: `node scripts/subtitles-from-captions.mjs ../../../dreams`.

@@ -16,6 +16,10 @@
 			"types": "./src/subtitles.d.ts",
 			"default": "./src/subtitles.js"
 		},
+		"./translations": {
+			"types": "./src/translations.d.ts",
+			"default": "./src/translations.js"
+		},
 		"./scene.css": "./src/scene.css"
 	},
 	"scripts": {

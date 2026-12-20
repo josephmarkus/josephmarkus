@@ -208,6 +208,32 @@
 		flex: 1;
 	}
 
+	/* Japanese has no spaces: break between phrases where the browser can, and never before small kana or punctuation. */
+	.dreams-player__line:lang(ja) {
+		line-break: strict;
+		word-break: auto-phrase;
+	}
+
+	/* The language pill: the select covers it, invisible, so a click or tap opens the native picker. */
+	.dreams-player__language {
+		position: relative;
+		letter-spacing: 0.04em;
+
+		& select {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			opacity: 0;
+			font: inherit;
+			cursor: pointer;
+		}
+
+		&:has(select:focus-visible) {
+			outline: 2px solid var(--clr-accent, #e76ba3);
+			outline-offset: 2px;
+		}
+	}
+
 	.dreams-player__counter {
 		min-width: 7.5ch;
 		white-space: nowrap;

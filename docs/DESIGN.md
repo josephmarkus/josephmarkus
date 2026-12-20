@@ -49,6 +49,7 @@ Reduced motion: no twinkle, no shooting star.
 
 - **Inline:** a 16:10 screen, then subtitle, controls (◀, "Slide n / 18", ▶ or Start, a "Full screen" button) and one pill per slide. The current pill fills over that slide's animation time. The scene stays paused until it's used and while it's off-screen.
 - **Full screen and `/dreams`:** the same controls move inside the scene, docked at the bottom over a dark scrim, and fade out after 3 s without input. They come back on pointer, touch or key, and stay while hovered or focused.
+- **Subtitle language:** a globe pill ("EN", "LT"…) beside the right-hand buttons, a native `<select>` laid invisibly over it. Nine languages (`packages/dreams-scene/src/translations.js`). The choice is saved in `localStorage`; without one, the browser's own language is used if it's on the list. Only the subtitles change language, not the controls.
 - The stage has `view-transition-name: dreams-stage`; cross-document view transitions are on for `/` ↔ `/dreams`.
 
 ## Motion rules

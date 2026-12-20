@@ -2,6 +2,10 @@ import type { DreamsScene } from "@josephmarkus/dreams-scene";
 import "@josephmarkus/dreams-scene/scene.css";
 import { SUBTITLES } from "@josephmarkus/dreams-scene/subtitles";
 import {
+	LANGUAGES,
+	TRANSLATIONS,
+} from "@josephmarkus/dreams-scene/translations";
+import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -16,6 +20,24 @@ type Props = {
 };
 
 const TOTAL = SUBTITLES.length;
+
+/** Subtitle languages: English is the talk's own words, the rest are the video's translated captions. */
+const LANG_KEY = "dreams-subtitle-language";
+const textFor = (lang: string) => TRANSLATIONS[lang] ?? SUBTITLES;
+const languageOf = (code: string) =>
+	LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
+/** A saved choice first, then the first of the browser's languages we have, else English. */
+const initialLanguage = () => {
+	try {
+		const saved = localStorage.getItem(LANG_KEY);
+		if (saved && LANGUAGES.some((l) => l.code === saved)) return saved;
+	} catch {}
+	for (const tag of navigator.languages ?? []) {
+		const code = tag.toLowerCase().split("-")[0];
+		if (LANGUAGES.some((l) => l.code === code)) return code;
+	}
+	return "en";
+};
 
 /** Slides are shown and linked 1-based ("Slide 9 / 18", /dreams#9); the engine counts from 0. */
 const fromHash = (hash: string) => {
@@ -53,6 +75,16 @@ export default function DreamsPlayer({ mode }: Props) {
 	const [fullscreen, setFullscreen] = useState(false);
 	const [canFullscreen, setCanFullscreen] = useState(true);
 	const [hidden, setHidden] = useState(false);
+	// English on the server and the first render, so hydration matches; then the viewer's language.
+	const [lang, setLang] = useState("en");
+	useEffect(() => setLang(initialLanguage()), []);
+	const chooseLanguage = (code: string) => {
+		setLang(code);
+		try {
+			localStorage.setItem(LANG_KEY, code);
+		} catch {}
+	};
+	const lines = textFor(lang);
 	const overlay = mode === "page" || fullscreen;
 
 	// Next is disabled exactly while the slide animates: until the engine's lock runs out, checked
@@ -321,6 +353,7 @@ export default function DreamsPlayer({ mode }: Props) {
 								className="dreams-player__line"
 								data-leaving=""
 								aria-hidden="true"
+								lang={lang}
 								onAnimationEnd={() =>
 									setSubtitles((s) => ({ ...s, leaving: null }))
 								}
@@ -329,14 +362,14 @@ export default function DreamsPlayer({ mode }: Props) {
 									className="dreams-player__scrolled"
 									style={{ translate: `0 ${-subtitles.scrolled}px` }}
 								>
-									{subtitles.leaving === 0 && <SubtitlesTag />}
-									{SUBTITLES[subtitles.leaving]}
+									{subtitles.leaving === 0 && <SubtitlesTag lang={lang} />}
+									{lines[subtitles.leaving]}
 								</span>
 							</p>
 						)}
-						<p key={slide} className="dreams-player__line">
-							{slide === 0 && <SubtitlesTag />}
-							{SUBTITLES[slide]}
+						<p key={slide} className="dreams-player__line" lang={lang}>
+							{slide === 0 && <SubtitlesTag lang={lang} />}
+							{lines[slide]}
 						</p>
 					</div>
 					<span className="dreams-player__scrollbar" aria-hidden="true" />
@@ -383,6 +416,27 @@ export default function DreamsPlayer({ mode }: Props) {
 					</button>
 
 					<span className="dreams-player__spacer" />
+
+					{/* A native select (so it works with every keyboard, screen reader and touch picker), laid
+    invisibly over a pill that shows the language's code. */}
+					<label className="dreams-player__button dreams-player__language">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="10" />
+							<path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+						</svg>
+						<span aria-hidden="true">{lang.toUpperCase()}</span>
+						<select
+							value={lang}
+							onChange={(e) => chooseLanguage(e.target.value)}
+							aria-label="Subtitle language"
+						>
+							{LANGUAGES.map((l) => (
+								<option key={l.code} value={l.code} lang={l.code}>
+									{l.name}
+								</option>
+							))}
+						</select>
+					</label>
 
 					{overlay && (
 						<button
@@ -484,6 +538,14 @@ export default function DreamsPlayer({ mode }: Props) {
 }
 
 /** Before the start, says what the text under the scene is: the talk's own words, slide by slide. */
-function SubtitlesTag() {
-	return <span className="dreams-player__tag">Subtitles: </span>;
+function SubtitlesTag({ lang }: { lang: string }) {
+	const { label } = languageOf(lang);
+	// French puts a (no-break) space before a colon; Japanese uses a full-width colon.
+	const colon = lang === "ja" ? "：" : lang === "fr" ? "\u00a0: " : ": ";
+	return (
+		<span className="dreams-player__tag">
+			{label}
+			{colon}
+		</span>
+	);
 }
